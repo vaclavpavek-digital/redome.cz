@@ -1,5 +1,5 @@
 ---
-import { CONTACT, CONTACT_SECONDARY, CREDITS, FOOTER_NAV, SITE } from '~/lib/site';
+import { CONTACT, CONTACT_SECONDARY, CREDITS, FOOTER_NAV, SITE, SOCIAL } from '~/lib/site';
 import Logo from '~/components/ui/Logo.astro';
 import Icon from '~/components/ui/Icon.astro';
 import Phone from '~/components/ui/icons/Phone.astro';
@@ -66,7 +66,20 @@ const fullAddress = `${CONTACT.address.street}, ${CONTACT.address.city} ${CONTAC
   </div>
 
   <div class="container site-footer__bottom">
-    <small>© {year} {SITE.name}</small>
+    <small>
+      © {year}
+      {SITE.name}
+      {
+        SOCIAL.facebook && (
+          <>
+            {' na '}
+            <a href={SOCIAL.facebook} rel="external noopener" target="_blank">
+              Facebooku
+            </a>
+          </>
+        )
+      }
+    </small>
     <small class="site-footer__credit">
       Vytvořil
       {
@@ -158,13 +171,13 @@ const fullAddress = `${CONTACT.address.street}, ${CONTACT.address.city} ${CONTAC
     justify-content: space-between;
     gap: var(--space-1);
   }
-  .site-footer__credit a {
+  .site-footer__bottom a {
     color: var(--color-white);
     text-decoration: underline;
     text-underline-offset: 2px;
     font-weight: 500;
   }
-  .site-footer__credit a:hover {
+  .site-footer__bottom a:hover {
     color: var(--color-secondary);
   }
   @media (min-width: 768px) {
