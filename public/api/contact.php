@@ -277,8 +277,17 @@ if ($fieldErrors !== []) {
 // Sanitizace hlaviček – zabráníme injekci CRLF do Subject/From/Reply-To
 $strip = static fn(string $s): string => str_replace(["\r", "\n"], ' ', $s);
 
-$subject = '[Redome.cz] Nová zpráva od ' . $strip($name);
-$body    = sprintf(
+// RFC 2047 encoding pro Subject s diakritikou. Bez toho by se Subject
+// buď zobrazil poškozeně v klientech, které UTF-8 na Subject bez MIME
+// hintu neakceptují, nebo by SpamAssassin hodnotil negativně.
+$subject = mb_encode_mimeheader(
+    '[Redome.cz] Nová zpráva od ' . $strip($name),
+    'UTF-8',
+    'B',
+    "\r\n"
+);
+
+$body = sprintf(
     "Jméno:   %s\nE-mail:  %s\nTelefon: %s\n\nZpráva:\n%s\n",
     $name,
     $email,
@@ -287,9 +296,15 @@ $body    = sprintf(
 );
 
 $headers = implode("\r\n", [
-    'From: Redome.cz <noreply@redome.cz>',
+    'From: =?UTF-8?B?' . base64_encode('Redome.cz') . '?= <noreply@redome.cz>',
     'Reply-To: ' . $strip($email),
+    'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=utf-8',
+    // Bez explicitního CTE dopíše sendmail obvykle `7bit`, což koliduje
+    // s českou diakritikou (8-bit UTF-8) v těle – SpamAssassin to hlásí
+    // jako CTE_8BIT_MISMATCH. Deklarujeme pravdivě `8bit`, body necháme
+    // v raw UTF-8.
+    'Content-Transfer-Encoding: 8bit',
     'X-Mailer: redome.cz/contact.php',
 ]);
 
