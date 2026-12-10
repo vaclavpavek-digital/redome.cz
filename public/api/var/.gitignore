@@ -1,0 +1,5 @@
+# Verzujeme jen `.htaccess` a sám `.gitignore`. Vše ostatní (rl/*.json
+# per-IP rate-limit čítače) je runtime state generovaný contact.php.
+*
+!.gitignore
+!.htaccess

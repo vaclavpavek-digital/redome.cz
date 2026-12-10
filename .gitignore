@@ -23,10 +23,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Runtime state kontaktního formuláře (per-IP rate-limit čítače + sin-bin).
-# Vytváří contact.php za běhu; při deployi se neposílá, na produkci vzniká
-# znovu. .htaccess uvnitř brání web přístupu – viz contact.php.
-public/api/var/
+# Runtime state kontaktního formuláře (rate-limit čítače) ignoruje
+# samostatný public/api/var/.gitignore – self-contained, nic zvenku.
 
 # Editor / OS
 .DS_Store

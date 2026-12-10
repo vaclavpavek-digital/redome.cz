@@ -5,6 +5,10 @@
 #
 # Postup:
 #   1)  nahraj dist/  →  <FTP_PATH>/<branch>-next    (vedle live verze)
+#   1b) zrcadli runtime state kontaktního formuláře:
+#       <FTP_PATH>/<branch>/api/var/rl/  →  <branch>-next/api/var/rl/
+#       (per-IP rate-limit čítače a sin-bin – ať útočník nemůže resetovat
+#       stav prostým čekáním na deploy)
 #   2)  přejmenuj <FTP_PATH>/<branch>      →  <branch>-prev   (záloha)
 #   3)  přejmenuj <FTP_PATH>/<branch>-next →  <branch>        (nový live)
 #   4)  smaž      <FTP_PATH>/<branch>-prev                    (úklid)
@@ -125,6 +129,17 @@ lftp_run "
   mkdir -p '$REMOTE_NEXT'
   mirror --reverse --delete --parallel=4 --verbose=1 '$LOCAL_DIR/' '$REMOTE_NEXT'
 "
+
+# 1b) Přenést runtime state kontaktního formuláře z aktuální live.
+# `api/var/rl/` drží per-IP rate-limit čítače a `blocked_until` sin-bin
+# timestamps. Bez tohoto kroku by atomic swap stav resetoval a útočník by
+# si mohl „čekat na deploy" pro reset. Server-side `mirror` je rychlý
+# (malé JSONy, typicky jednotky souborů). `|| true` – první deploy větve
+# nemá live, mirror neexistujícího zdroje selže, což je očekávané.
+echo "1b   Přenáším api/var/rl/ z live …"
+lftp_run "
+  mirror --parallel=4 '$REMOTE_LIVE/api/var/rl' '$REMOTE_NEXT/api/var/rl'
+" 2>/dev/null || echo "      (bez state – první deploy nebo adresář chybí, OK)"
 
 # 2) <branch> → <branch>-prev (záloha staré verze)
 echo "2/4  Záloha: $REMOTE_LIVE → $REMOTE_PREV"

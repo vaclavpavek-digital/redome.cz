@@ -11,9 +11,12 @@
  *      uloží IP do karantény na 1 hodinu. Všechny další pokusy vrátí
  *      silent 200 OK (bez odeslání mailu), aby bot nedostal signál.
  *
- * Perzistence: JSON soubor per IP (hash) v adresáři vedle contact.php,
- * `./var/rl_<sha256ip>.json`. Flock proti race condition. Fail-open na
- * IO chybě – nechceme rozbít formulář kvůli chybě filesystému.
+ * Perzistence: JSON soubor per IP (hash) v `./var/rl/<sha256ip>.json`.
+ * Adresář `var/` je versionovaný (nese si .htaccess `Require all denied`),
+ * `var/rl/` si vytvoří contact.php při prvním běhu. Při atomic FTPS swapu
+ * se obsah `rl/` přenese z aktuální live do nové verze (cli/deploy.sh),
+ * takže sin-bin stav přežije deploy. Flock proti race condition. Fail-open
+ * na IO chybě – nechceme rozbít formulář kvůli chybě filesystému.
  *
  * Response: pro `Accept: application/json` (AJAX) JSON s `errors`
  * (per-field) a `message` (obecné). Jinak text/plain pro no-JS fallback,
@@ -104,19 +107,15 @@ function rateLimitTick(string $ip, bool $tripSinBin = false): string
         return '';
     }
 
-    $dir = __DIR__ . '/var';
+    // `var/` je versionovaný (nese `.htaccess` + `.gitignore`), vzniká
+    // při deployi. `var/rl/` je runtime podadresář – vytvoříme ho při
+    // prvním běhu. Apache `.htaccess` z var/ pokrývá i rl/ díky inheritance.
+    $dir = __DIR__ . '/var/rl';
     if (!is_dir($dir)) {
         @mkdir($dir, 0775, true);
-        // Pojistka – samostatný .htaccess uvnitř adresáře. V public/.htaccess
-        // je sice globální `RedirectMatch 403 ^/api/var/`, ale kdyby ten
-        // někdo omylem odstranil, lokální `Require all denied` to pokryje.
-        $ht = $dir . '/.htaccess';
-        if (!is_file($ht)) {
-            @file_put_contents($ht, "Require all denied\n");
-        }
     }
 
-    $file = $dir . '/rl_' . hash('sha256', $ip) . '.json';
+    $file = $dir . '/' . hash('sha256', $ip) . '.json';
     $fp = @fopen($file, 'c+');
     if ($fp === false) {
         return '';

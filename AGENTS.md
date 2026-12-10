@@ -80,10 +80,18 @@ Příjemce mailu z formuláře se přepíná podle `IS_PRODUCTION`
    bez odeslání mailu (bot nedostane signál „zkus jinak").
 
 State per IP (JSON `{window_start, count, blocked_until}`) žije v
-[`public/api/var/`](./public/api/var/) – gitignored adresář, vzniká za
-běhu. Lokální `.htaccess` + globální `RedirectMatch 403 ^/api/var/`
-blokují web přístup. Při deployi atomic swap state resetuje, což je OK
-(deploye jsou vzácné, horší scénář = útočník má 5 pokusů navíc).
+[`public/api/var/rl/<sha256ip>.json`](./public/api/var/). Adresář `var/`
+je **versionovaný** (nese `.htaccess` s `Require all denied` a vlastní
+`.gitignore`, který lokálně ignoruje všechno kromě těch dvou souborů).
+Podadresář `rl/` si vytvoří `contact.php` při prvním běhu. Web přístup
+blokují dvě vrstvy: globální `RedirectMatch 403 ^/api/var/` v hlavním
+`.htaccess` + lokální `Require all denied` v `api/var/.htaccess`
+(dědí i do `rl/`).
+
+Při deployi [`cli/deploy.sh`](./cli/deploy.sh) (krok 1b) zrcadlí
+`api/var/rl/` z aktuální live do `<branch>-next/`, takže sin-bin stav
+**přežije atomic swap** – útočník nemůže spoléhat na „počkej na deploy"
+pro reset karantény.
 
 Pokud bude cílený spam přesto protékat, další vrstva = selfhosted PoW
 challenge (Altcha nebo vlastní 50řádkový).
