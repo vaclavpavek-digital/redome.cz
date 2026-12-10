@@ -60,26 +60,12 @@ a **nepředáváme** ho žádné další osobě k marketingovým ani analytický
 nástroj). Hosting webu zajišťuje provozovatel hostingu – přístup k datům
 je omezený a smluvně ošetřený.
 
-Při odeslání formuláře využíváme jedinou technickou službu třetí strany:
-
-**hCaptcha** (provozovatel Intuition Machines, Inc., USA) – chrání
-formulář před automatizovaným spamem. V okamžiku odeslání si od vašeho
-prohlížeče vyžádá:
-
-- **IP adresu** a **hlavičky prohlížeče** (User-Agent, jazyk),
-- omezené **údaje o chování** na stránce (pohyb myši, časování) pro
-  rozlišení robota od člověka,
-- **technický cookie / local storage záznam** pro zabránění opakované
-  výzvě stejnému návštěvníkovi.
-
-Tyto údaje zpracovává hCaptcha jako náš zpracovatel – právní základ je
-**oprávněný zájem** na ochraně formuláře před spamem (čl. 6 odst. 1
-písm. f) GDPR). Údaje **nikdy nespojujeme** s obsahem vaší zprávy.
-Detaily najdete v
-[zásadách ochrany osobních údajů hCaptcha](https://www.hcaptcha.com/privacy)
-a v [podmínkách služby](https://www.hcaptcha.com/terms).
-Pokud s tím nesouhlasíte, ozvěte se nám prosím přímo telefonicky nebo
-e-mailem (kontakty výše).
+Při odeslání formuláře **nevyužíváme žádnou službu třetí strany**.
+Ochranu proti automatizovanému spamu zajišťujeme vlastními technickými
+prostředky na straně serveru (skryté pole, časová kontrola odeslání,
+limit počtu odeslání z jedné IP adresy). Ke spuštění ochrany dochází
+výhradně na vašem zařízení a na našem serveru – žádná data
+neopouštějí tuto doménu.
 
 ## Vaše práva
 
@@ -101,14 +87,9 @@ také právo podat stížnost u **Úřadu pro ochranu osobních údajů**
 
 ## Cookies a analytika
 
-Web **nepoužívá** marketingové ani analytické cookies. Žádná data o vašem
-chování při běžné návštěvě se nesbírají ani neodesílají třetím stranám.
-
-Výjimkou je **technický cookie / local storage hCaptcha** na stránce
-s kontaktním formulářem. Slouží výhradně k tomu, abyste nebyli opakovaně
-vyzýváni k ověření, že nejste robot, a nemá marketingový charakter. Bez
-něj formulář nelze odeslat – viz sekce
-[Komu údaje předáváme](#komu-udaje-predavame).
+Web **nepoužívá** cookies ani local storage – ani technické, ani
+marketingové, ani analytické. Žádná data o vašem chování při běžné
+návštěvě se nesbírají ani neodesílají třetím stranám.
 
 ## Změny tohoto dokumentu
 

@@ -2,8 +2,13 @@
 /**
  * Kontaktní formulář – odešle zprávu e-mailem.
  *
- * Anti-spam: honeypot `website` + hCaptcha invisible (`h-captcha-response`
- * → ověření přes api.hcaptcha.com/siteverify).
+ * Anti-spam (žádný externí API, zero-install, pure PHP):
+ *   1. Honeypot `website` – skryté pole; bot ho vyplní, zprávu zahodíme.
+ *   2. Time-trap – klient pošle `loaded_at` timestamp (ms, nastaven JS při
+ *      načtení formuláře). Rejectneme, pokud chybí nebo delta < 3 s
+ *      (lidé neodesílají instantně; boti scraperu vynechávají JS).
+ *   3. Rate-limit – per-IP file counter v sys_get_temp_dir, max 5 zpráv
+ *      za 5 minut. Nad limit vrátí 429. Nevyžaduje DB ani APCu.
  *
  * Response: pro `Accept: application/json` (AJAX) JSON s `errors`
  * (per-field) a `message` (obecné). Jinak text/plain pro no-JS fallback,
@@ -12,9 +17,9 @@
 
 declare(strict_types=1);
 
-// Marker, podle kterého config.php / config.local.php pozná, že jsou
-// načítány legitimně přes `require` z tohoto souboru. Kdyby někdo
-// obešel .htaccess a sáhl na config přímo přes URL, die() ho zastaví.
+// Marker, podle kterého config.php pozná, že je načítán legitimně přes
+// `require` z tohoto souboru. Kdyby někdo obešel .htaccess a sáhl na
+// config přímo přes URL, die() ho zastaví.
 define('REDOME_CONTACT_BOOT', true);
 
 define('IS_PRODUCTION', $_SERVER['SERVER_NAME'] === 'www.redome.cz');
@@ -52,14 +57,7 @@ function respond(int $status, array $payload): void
 // --- Načtení konfigurace ---------------------------------------------------
 $config = require __DIR__ . '/config.php';
 
-$localOverride = __DIR__ . '/config.local.php';
-if (is_file($localOverride)) {
-    $config = array_replace_recursive($config, require $localOverride);
-}
-
-$hcaptchaSiteKey = (string)($config['hcaptcha']['site_key'] ?? '');
-$hcaptchaSecret  = (string)($config['hcaptcha']['secret']   ?? '');
-$mailTo          = (string)($config['mail']['to']           ?? 'redome@redome.cz');
+$mailTo = (string)($config['mail']['to'] ?? 'redome@redome.cz');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     respond(405, ['ok' => false, 'message' => 'Tato adresa přijímá pouze POST.']);
@@ -71,73 +69,67 @@ if (!empty($_POST['website'] ?? '')) {
     respond(200, ['ok' => true]);
 }
 
-// --- hCaptcha verifikace ---------------------------------------------------
-if ($hcaptchaSecret === '' || $hcaptchaSiteKey === '') {
-    error_log('contact.php: chybí hcaptcha.secret nebo hcaptcha.site_key v configu');
-    respond(500, [
-        'ok' => false,
-        'message' => 'Server není správně nakonfigurován. Zavolejte nám prosím přímo.',
-    ]);
-}
+$remoteIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
 
-$token = trim((string)($_POST['h-captcha-response'] ?? ''));
-if ($token === '') {
-    respond(422, [
-        'ok' => false,
-        'message' => 'Chybí ověření proti spamu. Obnovte stránku a zkuste to znovu.',
-    ]);
-}
-
+// --- Rate-limit ------------------------------------------------------------
+// Per-IP file counter: max 5 submissions per 5 min window. Soubor v
+// sys_get_temp_dir() s JSON obsahem {window_start, count}. Flock proti
+// race condition. Fail-open na IO chybě – nechceme rozbít formulář kvůli
+// zaplněnému /tmp.
 /**
- * Ověří token proti hCaptcha API.
- *
- * @return array{0: bool, 1: list<string>}  [success, error-codes]
+ * @return bool true pokud je request pod limitem
  */
-function verifyHCaptcha(string $token, string $secret, string $siteKey, string $ip): array
+function rateLimitAllow(string $ip, int $maxRequests = 5, int $windowSeconds = 300): bool
 {
-    $payload = http_build_query([
-        'secret'   => $secret,
-        'response' => $token,
-        'remoteip' => $ip,
-        'sitekey'  => $siteKey,
-    ]);
-
-    $ctx = stream_context_create([
-        'http' => [
-            'method'        => 'POST',
-            'header'        => "Content-type: application/x-www-form-urlencoded\r\n",
-            'content'       => $payload,
-            'timeout'       => 5,
-            'ignore_errors' => true,
-        ],
-    ]);
-    $raw = @file_get_contents('https://api.hcaptcha.com/siteverify', false, $ctx);
-    if ($raw === false) {
-        return [false, ['siteverify-unreachable']];
+    if ($ip === '') {
+        return true;
     }
-    $json = json_decode($raw, true);
-//    echo print_r($json, true);die();
-    if (!is_array($json)) {
-        return [false, ['siteverify-invalid-response']];
+    $file = sys_get_temp_dir() . '/redome_rl_' . hash('sha256', $ip) . '.json';
+    $fp = @fopen($file, 'c+');
+    if ($fp === false) {
+        return true;
     }
-    if (!empty($json['success'])) {
-        return [true, []];
+    try {
+        if (!flock($fp, LOCK_EX)) {
+            return true;
+        }
+        $raw = stream_get_contents($fp);
+        $data = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+        $windowStart = is_array($data) ? (int)($data['window_start'] ?? 0) : 0;
+        $count       = is_array($data) ? (int)($data['count']        ?? 0) : 0;
+        $now = time();
+        if ($now - $windowStart > $windowSeconds) {
+            $windowStart = $now;
+            $count = 0;
+        }
+        $count++;
+        $allowed = $count <= $maxRequests;
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode(['window_start' => $windowStart, 'count' => $count]));
+        return $allowed;
+    } finally {
+        @flock($fp, LOCK_UN);
+        @fclose($fp);
     }
-    return [false, $json['error-codes'] ?? ['unknown']];
 }
 
-[$captchaOk, $captchaErrors] = verifyHCaptcha(
-    $token,
-    $hcaptchaSecret,
-    $hcaptchaSiteKey,
-    (string)($_SERVER['REMOTE_ADDR'] ?? '')
-);
-if (!$captchaOk) {
-    error_log('contact.php: hCaptcha verify failed: ' . implode(',', $captchaErrors));
-    respond(422, [
+if (!rateLimitAllow($remoteIp)) {
+    respond(429, [
         'ok' => false,
-        'message' => 'Ověření proti spamu selhalo. Obnovte stránku a zkuste to znovu.',
+        'message' => 'Příliš mnoho pokusů. Zkuste to prosím za chvíli znovu.',
     ]);
+}
+
+// --- Time-trap -------------------------------------------------------------
+// JS při načtení formuláře nastaví hidden `loaded_at` na Date.now(). Pokud
+// chybí nebo delta < 3 s, je to pravděpodobně bot, který formulář scrapnul
+// a hned POSTnul. Horní hranice 24 h brání replayi staré stránky.
+$loadedAtMs = (int)($_POST['loaded_at'] ?? 0);
+$deltaSeconds = $loadedAtMs > 0 ? (time() - intdiv($loadedAtMs, 1000)) : -1;
+if ($deltaSeconds < 3 || $deltaSeconds > 86400) {
+    // Tváříme se jako úspěch, ať bot nedostane signál „zkus jinak".
+    respond(200, ['ok' => true]);
 }
 
 /**

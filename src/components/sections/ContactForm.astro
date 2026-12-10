@@ -1,5 +1,5 @@
 ---
-import { CONTACT, HCAPTCHA_SITE_KEY } from '~/lib/site';
+import { CONTACT } from '~/lib/site';
 import TextField from '~/components/ui/TextField.astro';
 import Textarea from '~/components/ui/Textarea.astro';
 import Button from '~/components/ui/Button.astro';
@@ -53,7 +53,6 @@ const { compact = false } = Astro.props;
       method="post"
       action="/api/contact.php"
       aria-describedby="contact-privacy"
-      data-sitekey={HCAPTCHA_SITE_KEY}
       novalidate
     >
       <TextField
@@ -98,25 +97,10 @@ const { compact = false } = Astro.props;
         </label>
       </div>
 
-      <!-- Kontejner pro hCaptcha widget (invisible) – JS sem vyrenderuje
-           neviditelný iframe. Po submit volá hcaptcha.execute() a doplní
-           token jako h-captcha-response do POST. -->
-      <div class="contact__captcha" aria-hidden="true"></div>
-
-      <!-- Povinný disclaimer pro stránky s invisible hCaptcha
-           (https://docs.hcaptcha.com/invisible). Odkazy musí směřovat
-           přesně na hcaptcha.com/privacy a hcaptcha.com/terms. -->
-      <p class="contact__hcaptcha-note">
-        Tento formulář je chráněn službou hCaptcha.<br />
-        Platí její
-        <a href="https://www.hcaptcha.com/privacy" rel="external noopener" target="_blank"
-          >Zásady ochrany osobních údajů</a
-        >
-        a
-        <a href="https://www.hcaptcha.com/terms" rel="external noopener" target="_blank"
-          >Podmínky služby</a
-        >.
-      </p>
+      <!-- Time-trap: JS při načtení nastaví value na Date.now(). Server
+           odmítne submit, pokud mezitím uplynulo <3 s (typický bot) nebo
+           pokud je hodnota 0 / chybí (no-JS klient, headless scraper). -->
+      <input type="hidden" name="loaded_at" value="0" />
 
       <p id="contact-privacy" class="contact__privacy">
         Stisknutím tlačítka souhlasíte se zpracováním
@@ -132,181 +116,143 @@ const { compact = false } = Astro.props;
   </div>
 </section>
 
-<!-- hCaptcha API – explicit render přes globální callback onHCaptchaLoaded.
-     async/defer aby neblokoval render stránky. -->
-<script
-  is:inline
-  src="https://js.hcaptcha.com/1/api.js?onload=onHCaptchaLoaded&render=explicit"
-  async
-  defer></script>
-
 <script is:inline>
-  // Globální callback pro hCaptcha API. Najde všechny formuláře s data-sitekey
-  // a vyrendruje do nich invisible widget. Submit pak proběhne přes execute()
-  // a odeslání jde AJAXem (fetch). Server vrací JSON:
+  // Submit přes fetch (AJAX). Server vrací JSON:
   //   - 200 + {ok:true}                   → redirect na /odeslano
   //   - 422 + {errors: {field: msg}, …}   → per-field hlášky přes
   //     setCustomValidity + inline <p.field__error> pod inputem
   //   - 4xx/5xx + {message}               → obecná hláška v status regionu
-  window.onHCaptchaLoaded = function () {
-    document.querySelectorAll('form[data-sitekey]').forEach((form) => {
-      const container = form.querySelector('.contact__captcha');
-      if (!container || form.dataset.hcaptchaReady) return;
+  document.querySelectorAll('form.contact__form').forEach((form) => {
+    if (form.dataset.contactReady) return;
+    form.dataset.contactReady = '1';
 
-      const widgetId = window.hcaptcha.render(container, {
-        sitekey: form.dataset.sitekey,
-        size: 'invisible',
-      });
-      form.dataset.hcaptchaReady = '1';
+    // Time-trap: zapsat timestamp načtení formuláře. Boti, kteří formulář
+    // scrapnou a instant POSTnou bez spuštění JS, pošlou 0 → server reject.
+    const loadedAt = form.querySelector('input[name="loaded_at"]');
+    if (loadedAt) loadedAt.value = String(Date.now());
 
-      const statusEl = form.querySelector('.contact__status');
-      const submitBtn = form.querySelector('button[type="submit"]');
+    const statusEl = form.querySelector('.contact__status');
+    const submitBtn = form.querySelector('button[type="submit"]');
 
-      const setStatus = (text, kind) => {
-        if (!statusEl) return;
-        statusEl.textContent = text || '';
-        statusEl.hidden = !text;
-        statusEl.classList.toggle('contact__status--error', kind === 'error');
-        statusEl.classList.toggle('contact__status--info', kind === 'info');
-      };
+    const setStatus = (text, kind) => {
+      if (!statusEl) return;
+      statusEl.textContent = text || '';
+      statusEl.hidden = !text;
+      statusEl.classList.toggle('contact__status--error', kind === 'error');
+      statusEl.classList.toggle('contact__status--info', kind === 'info');
+    };
 
-      // Synchronizuje vizuální stav pole (red border, aria-invalid) s tím,
-      // co o něm říká HTML5 ValidityState. Single source of truth = nativní
-      // checkValidity(); custom validation (server, vlastní pravidla) se
-      // do něj prosakuje přes setCustomValidity().
-      const syncFieldState = (input) => {
-        const wrapper = input.closest('.field');
-        if (!wrapper) return;
-        if (input.checkValidity()) {
-          wrapper.classList.remove('field--error');
-          input.removeAttribute('aria-invalid');
-        } else {
-          wrapper.classList.add('field--error');
-          input.setAttribute('aria-invalid', 'true');
-        }
-      };
+    // Synchronizuje vizuální stav pole (red border, aria-invalid) s tím,
+    // co o něm říká HTML5 ValidityState. Single source of truth = nativní
+    // checkValidity(); custom validation (server, vlastní pravidla) se
+    // do něj prosakuje přes setCustomValidity().
+    const syncFieldState = (input) => {
+      const wrapper = input.closest('.field');
+      if (!wrapper) return;
+      if (input.checkValidity()) {
+        wrapper.classList.remove('field--error');
+        input.removeAttribute('aria-invalid');
+      } else {
+        wrapper.classList.add('field--error');
+        input.setAttribute('aria-invalid', 'true');
+      }
+    };
 
-      // Per-field chyba ze serveru – pošleme ji do HTML5 validation API.
-      // form.reportValidity() pak ukáže nativní bublinu u prvního invalid.
-      const setServerError = (input, msg) => {
-        if (input.setCustomValidity) input.setCustomValidity(msg);
-        syncFieldState(input);
-      };
+    // Per-field chyba ze serveru – pošleme ji do HTML5 validation API.
+    // form.reportValidity() pak ukáže nativní bublinu u prvního invalid.
+    const setServerError = (input, msg) => {
+      if (input.setCustomValidity) input.setCustomValidity(msg);
+      syncFieldState(input);
+    };
 
-      // Validace po opuštění pole (blur) + průběžné vyčištění při psaní.
-      // Honeypot a hCaptcha widget kontejner přeskočíme – nemají user input.
-      form.querySelectorAll('input, textarea, select').forEach((input) => {
-        if (!input.name || input.type === 'hidden') return;
-        if (input.closest('.contact__honeypot')) return;
+    // Validace po opuštění pole (blur) + průběžné vyčištění při psaní.
+    // Honeypot přeskočíme – nemá user input.
+    form.querySelectorAll('input, textarea, select').forEach((input) => {
+      if (!input.name || input.type === 'hidden') return;
+      if (input.closest('.contact__honeypot')) return;
 
-        input.addEventListener('blur', () => {
-          // Před validací stripneme jen leading/trailing whitespace – ať
-          // čistě prázdné nebo špatně formátované pole spadne na required
-          // / type=email check a zobrazí nativní bublinu.
-          if (!input.checkValidity()) {
-            syncFieldState(input);
-            input.reportValidity();
-          }
-        });
-
-        input.addEventListener('input', () => {
-          // Pokud měl input customValidity ze serveru, mažeme ji –
-          // user reaguje na chybu, ať checkValidity() přepne na nativní
-          // pravidla (required, type=email).
-          if (input.validity && input.validity.customError && input.setCustomValidity) {
-            input.setCustomValidity('');
-          }
+      input.addEventListener('blur', () => {
+        if (!input.checkValidity()) {
           syncFieldState(input);
-        });
+          input.reportValidity();
+        }
       });
 
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
+      input.addEventListener('input', () => {
+        // Pokud měl input customValidity ze serveru, mažeme ji –
+        // user reaguje na chybu, ať checkValidity() přepne na nativní
+        // pravidla (required, type=email).
+        if (input.validity && input.validity.customError && input.setCustomValidity) {
+          input.setCustomValidity('');
+        }
+        syncFieldState(input);
+      });
+    });
 
-        // Vyčistit předchozí server-side chyby ze status regionu.
-        // Per-field chyby maže input handler výše při typing.
-        setStatus('');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
 
-        // Nativní HTML5 validace (required, type=email) – ať se zbytečně
-        // nevolá hCaptcha API a server, když chybí povinný field.
-        if (!form.checkValidity()) {
-          form.reportValidity();
+      // Vyčistit předchozí server-side chyby ze status regionu.
+      // Per-field chyby maže input handler výše při typing.
+      setStatus('');
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      setStatus('Odesíláme zprávu…', 'info');
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          // Server podle Accept rozhoduje formát: application/json → JSON
+          // s polem `errors`; jinak plain text fallback (no-JS form POST).
+          headers: { Accept: 'application/json' },
+        });
+
+        let payload = null;
+        try {
+          payload = await res.json();
+        } catch {
+          /* neparsovatelná odpověď, payload zůstane null */
+        }
+
+        if (res.ok && payload && payload.ok) {
+          window.location.href = '/odeslano';
           return;
         }
 
-        setStatus('Ověřujeme, že nejste robot…', 'info');
-        if (submitBtn) submitBtn.disabled = true;
-
-        try {
-          const { response: token } = await window.hcaptcha.execute(widgetId, { async: true });
-
-          setStatus('Odesíláme zprávu…', 'info');
-
-          const data = new FormData(form);
-          data.set('h-captcha-response', token);
-
-          const res = await fetch(form.action, {
-            method: 'POST',
-            body: data,
-            // Server podle Accept rozhoduje formát: application/json → JSON
-            // s polem `errors`; jinak plain text fallback (no-JS form POST).
-            headers: { Accept: 'application/json' },
-          });
-
-          let payload = null;
-          try {
-            payload = await res.json();
-          } catch {
-            /* neparsovatelná odpověď, payload zůstane null */
+        // Per-field chyby – nastavíme přes HTML5 validation API a necháme
+        // browser ukázat svou nativní bublinu u prvního invalid inputu.
+        // Status region drží jen obecné chyby (rate-limit, server, network).
+        if (payload && payload.errors && typeof payload.errors === 'object') {
+          for (const [name, msg] of Object.entries(payload.errors)) {
+            const input = form.elements.namedItem(name);
+            if (!input || !('focus' in input)) continue;
+            setServerError(input, String(msg));
           }
-
-          if (res.ok && payload && payload.ok) {
-            window.location.href = '/odeslano';
-            return;
-          }
-
-          // Per-field chyby – nastavíme přes HTML5 validation API a necháme
-          // browser ukázat svou nativní bublinu u prvního invalid inputu.
-          // Status region drží jen obecné chyby (captcha, server, network).
-          if (payload && payload.errors && typeof payload.errors === 'object') {
-            for (const [name, msg] of Object.entries(payload.errors)) {
-              const input = form.elements.namedItem(name);
-              if (!input || !('focus' in input)) continue;
-              setServerError(input, String(msg));
-            }
-            form.reportValidity();
-            setStatus('');
-          } else {
-            setStatus(
-              (payload && payload.message) ||
-                'Zprávu se nepodařilo odeslat. Zkuste to prosím znovu.',
-              'error'
-            );
-          }
-
-          // Reset captcha – nový pokus po opravě bez reloadu stránky.
-          try {
-            window.hcaptcha.reset(widgetId);
-          } catch {
-            /* noop */
-          }
-        } catch (err) {
-          console.error('contact form:', err);
+          form.reportValidity();
+          setStatus('');
+        } else {
           setStatus(
-            'Spojení se nepodařilo navázat. Zkontrolujte připojení a zkuste to prosím znovu.',
+            (payload && payload.message) || 'Zprávu se nepodařilo odeslat. Zkuste to prosím znovu.',
             'error'
           );
-          try {
-            window.hcaptcha.reset(widgetId);
-          } catch {
-            /* noop */
-          }
-        } finally {
-          if (submitBtn) submitBtn.disabled = false;
         }
-      });
+      } catch (err) {
+        console.error('contact form:', err);
+        setStatus(
+          'Spojení se nepodařilo navázat. Zkontrolujte připojení a zkuste to prosím znovu.',
+          'error'
+        );
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
-  };
+  });
 </script>
 
 <style>
@@ -339,14 +285,10 @@ const { compact = false } = Astro.props;
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sm);
   }
-  .contact__privacy,
-  .contact__hcaptcha-note {
+  .contact__privacy {
     font-size: var(--text-12);
     color: var(--color-gray-600);
     margin: 0;
-  }
-  .contact__hcaptcha-note {
-    margin-top: calc(-1 * var(--space-1));
   }
   .contact__honeypot {
     position: absolute;

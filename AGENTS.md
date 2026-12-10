@@ -52,35 +52,33 @@ deploy proměnné (FTPS hostname, user, heslo, path). Lokální vývoj
 `.env` nepotřebuje; AI nástroje (Claude Code, Copilot CLI) drží auth
 v Docker named volumes (`claude-config-redomecz`, `copilot-config-redomecz`).
 
-**Runtime konfigurace PHP backendu** (kontaktní formulář, hCaptcha) jde
-jednotně přes PHP config soubory – ne přes `.env` / `getenv()`. Wedos
-hosting přes env neumí, proto stejný mechanismus pro lokál i produkci:
+**Runtime konfigurace PHP backendu** (kontaktní formulář) jde přes
+[`public/api/config.php`](./public/api/config.php) – public defaults
+v gitu. Žádný secret, žádný `config.local.php`, žádné `.env` (Wedos
+hosting přes env stejně neumí).
 
-- [`public/api/config.php`](./public/api/config.php) – **public defaults**
-  v gitu (hCaptcha site key, příjemce mailu). Sem nikdy nedávej secret.
-- [`public/api/config.local.php`](./public/api/config.local.php.example) –
-  **lokální override**, gitignored. Vytvoříš zkopírováním souboru
-  `config.local.php.example` a doplněním skutečného hCaptcha secret.
-  Po `make build` ho integrace `strip-local-php-config` v
-  [`astro.config.mjs`](./astro.config.mjs) smaže z `dist/api/`, takže
-  secret nikdy neproletí přes deploy stream.
-- **Wedos produkce**: po prvním deployi nahraj ručně přes FTP soubor
-  `config.local.php` do `subdom/<branch>/api/`. Při dalších deployech
-  ho [`cli/deploy.sh`](./cli/deploy.sh) (krok 1b) sám přenese
-  z live verze do nové `<branch>-next/api/`, takže atomic swap o něj
-  nepřijde. Source bere:
+Příjemce mailu z formuláře se přepíná podle `IS_PRODUCTION`
+(= `SERVER_NAME === 'www.redome.cz'`):
 
-  | Cílová větev                     | Source `config.local.php`            |
-  | -------------------------------- | ------------------------------------ |
-  | `www`                            | vlastní live (`www/api/`)            |
-  | `nahled` i ostatní feature větve | `nahled/api/` (sdílený stage secret) |
+| Prostředí                  | Mail chodí na         |
+| -------------------------- | --------------------- |
+| produkce (`www.redome.cz`) | `redome@redome.cz`    |
+| stage + feature + lokál    | `jsem@vaclavpavek.cz` |
 
-Pokud secret chybí v obou cestách, `contact.php` vrátí HTTP 500
-(fail-closed – raději odmítnout než pustit spam).
+**Anti-spam** v [`contact.php`](./public/api/contact.php) – pure PHP,
+žádný externí API:
 
-Struktura PHP array je připravená na budoucí přechod na Nette NEON
-(až dorazí `nette/forms` pro samotný formulář) – stačí přejmenovat
-soubor a `require` přepsat na `Neon::decodeFile()`.
+1. **Honeypot** `website` – skryté pole; bot ho vyplní, zprávu zahodíme
+   a vracíme `200 OK`, ať bot nedostane signál „zkus jinak".
+2. **Time-trap** – JS v `ContactForm.astro` při načtení nastaví hidden
+   `loaded_at = Date.now()`. Server odmítne submit, pokud mezitím uplynulo
+   < 3 s nebo pokud hodnota chybí (no-JS klient, headless scraper).
+3. **Rate-limit** – per-IP file counter v `sys_get_temp_dir()`, max 5
+   zpráv za 5 minut. Nad limit vrátí `429`. `flock()` proti race condition,
+   fail-open na IO chybě.
+
+Pokud bude spam přesto protékat, další vrstva = selfhosted PoW challenge
+(Altcha nebo vlastní 50řádkový, viz historie v commitech).
 
 ### Devcontainer
 
