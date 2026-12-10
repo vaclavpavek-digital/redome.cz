@@ -18,7 +18,7 @@ jak na tom jsem, a slyšel, že beru prášky na nervy a ještě k tomu nějaké
 minerály na srdce.
 
 O pár dní později mi napsal: _„Ahoj, stav se na Reiki, to ti pomůže, mám
-odzkoušeno."_ Tak jsem si říkala, že to zkusím. Vysvětlil mi, o co jde,
+odzkoušeno.”_ Tak jsem si říkala, že to zkusím. Vysvětlil mi, o co jde,
 a tak. Pak, když jsem od něj odjížděla, říkal mi, ať zkusím nebrat
 antidepresiva, a to bylo 16. 1. 2015. Myslela jsem si, že to nezvládnu.
 

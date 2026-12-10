@@ -15,7 +15,7 @@ při které cévy ve spodní polovině těla začnou propouštět krev. Objevuj�
 se hematomy a nohy otekly a nabyly objem asi 2×. Dále nám oznámili, že
 hospitalizace bude trvat 4–6 týdnů.
 
-Začali jsme dcerku _„Reikovat"_ – já protože jsem měl v té době pouze
+Začali jsme dcerku _„Reikovat”_ – já protože jsem měl v té době pouze
 první stupeň Reiki, tak jsem ji Reikoval pouze při návštěvách, dále mi
 pomohli můj kamarád Karel, který měl v té době již třetí stupeň Reiki
 a mohl Reiki posílat na dálku, a náš společný mistr Reiki paní Janka

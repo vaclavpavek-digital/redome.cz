@@ -11,12 +11,12 @@ Bylo to někdy v dubnu letošního roku, co jsem se rozhodla zatelefonovat
 do TV a oslovit Janku Skálovou, tato báječná žena mi hned na úvod řekla,
 že jsem rodilá kartářka a že se určitě uvidíme osobně. Druhý den jsem
 nelenila a vyhledala na ni kontakt, ozval se mi energický usměvavý hlas
-naší Jaňulky a následující týden jsem už jela směr její „úřadovna".
+naší Jaňulky a následující týden jsem už jela směr její „úřadovna”.
 Začaly jsme si povídat, že když dělám výklad karet, natahuji tu špatnou
 energii z lidí do sebe a nemůžu se jí zbavit.
 
 Při další návštěvě mi Janička říká: _„Hele, pojď, o víkendu tu bude
-seminář REIKI a přijede i další mistr Karel Háněl"_, v té době jsem
+seminář REIKI a přijede i další mistr Karel Háněl”_, v té době jsem
 absolutně neměla tušení, kdo je to a hlavně, co je to REIKI. Probíhal
 krásný den s Janičkou, Karlem a dalšími zájemci o zasvěcení do REIKI.
 Zasvěcení probíhalo dva dny a byly to jedny z nejpříjemnějších dní za
@@ -32,7 +32,7 @@ zvláštně, běhal mi mráz po zádech a odpojil se mi telefon.
 Nechtěla jsem si připustit tu myšlenku, že tu skutečně se mnou něco je,
 tak znovu vytáčím číslo na maminku, ale telefon se nespojuje, chyba sítě,
 zkouším znovu, zase to samé, nic!!! Už se zlobím a říkám: _„TY, KDO JSI
-TU SE MNOU, CHCI SI ZAVOLAT!!!!"_ Po chvíli znovu mačkám tlačítko na
+TU SE MNOU, CHCI SI ZAVOLAT!!!!”_ Po chvíli znovu mačkám tlačítko na
 vytáčení a hovor se konečně spojuje. Upozorňuji, celou dobu jsem měla
 plný signál a i LTE.
 

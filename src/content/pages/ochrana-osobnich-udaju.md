@@ -73,7 +73,7 @@ V souladu s GDPR máte právo:
 
 - **Vědět**, jaké údaje o vás zpracováváme (přístup)
 - **Opravit** nesprávné údaje
-- **Vymazat** údaje („právo být zapomenut"), pokud už nejsou potřeba
+- **Vymazat** údaje („právo být zapomenut”), pokud už nejsou potřeba
 - **Omezit** zpracování, pokud máte pochybnosti
 - **Přenést** údaje k jinému správci
 - **Vznést námitku** proti zpracování

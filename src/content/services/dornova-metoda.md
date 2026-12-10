@@ -12,7 +12,7 @@ duration: 60 minut
 Dornova metoda je jemná, ale velmi účinná manuální terapie, která slouží
 k nápravě pohybového aparátu – především kloubů, páteře a jejich
 správného postavení. Je bezpečná, neinvazivní a respektuje přirozený
-pohyb těla. Právě tím se odlišuje od klasických „nastavovacích" technik.
+pohyb těla. Právě tím se odlišuje od klasických „nastavovacích” technik.
 
 Základní myšlenkou Dornovy metody je to, že mnoho bolestí zad, kyčlí,
 kolen i hlavy může být způsobeno nesprávnou délkou nohou a posuny
@@ -41,7 +41,7 @@ kontraindikace (např. osteoporóza, akutní úraz apod.).
 
 ## Jemnost, kterou si tělo zapamatuje
 
-Dornova metoda není jen mechanické „narovnání" těla – je to cesta
+Dornova metoda není jen mechanické „narovnání” těla – je to cesta
 k lepšímu vnímání vlastního těla, držení a pohybu. Klient dostává také
 jednoduché cvičení na doma, aby výsledky terapie byly trvalé.
 

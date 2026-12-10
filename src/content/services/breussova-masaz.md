@@ -32,7 +32,7 @@ sílu přírody.
 Breussova masáž je velmi jemná, ale zároveň hluboce účinná energetická
 masáž zad, která působí na fyzické i psychické úrovni. Jejím autorem je
 rakouský léčitel Rudolf Breuss, který věřil, že meziobratlové ploténky
-nejsou „zničené" nebo „opotřebované", ale pouze dočasně zdegenerované –
+nejsou „zničené” nebo „opotřebované”, ale pouze dočasně zdegenerované –
 a že je možné je obnovit právě touto specifickou metodou.
 
 Při Breussově masáži dochází k šetrnému napínání páteře, čímž se
@@ -132,25 +132,25 @@ energetické a emoční vyrovnání.
 
 ### Postup:
 
-1. **Sbírej květy třezalky** ideálně v době největšího rozkvětu – tedy
-   okolo svátku sv. Jana (24. června). Vyber zdravé a čisté květy bez rosy.
-2. **Nech je pár hodin zavadnout** na stinném místě, aby se odpařila
-   přebytečná vlhkost. Zabráníš tím vzniku plísně v oleji.
-3. **Vlož květy do sklenice** – naplň ji volně cca do dvou třetin.
-4. **Zalij květy olejem**, aby byly úplně ponořené. Přes hrdlo dej plátýnko
-   nebo papírovou utěrku s gumičkou, aby olej mohl „dýchat".
-5. **Postav sklenici na slunné místo** (např. okenní parapet) a nech
-   **macerovat 3 až 6 týdnů**. Každý den lehce protřep, nebo zamíchej,
-   zkontroluj zdali je třezalka ponořená.
+1. **Sbírejte květy třezalky** ideálně v době největšího rozkvětu – tedy
+   okolo svátku sv. Jana (24. června). Vyberte zdravé a čisté květy bez rosy.
+2. **Nechte je pár hodin zavadnout** na stinném místě, aby se odpařila
+   přebytečná vlhkost. Zabráníte tím vzniku plísně v oleji.
+3. **Vložte květy do sklenice** – naplňte ji volně cca do dvou třetin.
+4. **Zalijte květy olejem**, aby byly úplně ponořené. Přes hrdlo dejte
+   plátýnko nebo papírovou utěrku s gumičkou, aby olej mohl „dýchat”.
+5. **Postavte sklenici na slunné místo** (např. okenní parapet) a nechte
+   **macerovat 3 až 6 týdnů**. Každý den lehce protřepte nebo zamíchejte;
+   zkontrolujte, zda je třezalka ponořená.
 6. Olej se postupně zbarví **do červena** – to je známka uvolněného
    hypericinu.
-7. Po uplynutí doby **olej preceď přes plátýnko** a vymačkej zbylé květy.
-   Hotový olej přelij do **tmavé skleněné lahvičky** a ulož na chladné,
-   tmavé místo.
+7. Po uplynutí doby **olej preceďte přes plátýnko** a vymačkejte zbylé
+   květy. Hotový olej přelijte do **tmavé skleněné lahvičky** a uložte
+   na chladné, tmavé místo.
 
 ### Trvanlivost
 
-Při dobrém skladování vydrží cca **6–12 měsíců**. Můžeš přidat pár kapek
+Při dobrém skladování vydrží cca **6–12 měsíců**. Můžete přidat pár kapek
 přírodního vitamínu E jako konzervant.
 
 ### Poznámka
