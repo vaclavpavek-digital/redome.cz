@@ -66,19 +66,27 @@ Příjemce mailu z formuláře se přepíná podle `IS_PRODUCTION`
 | stage + feature + lokál    | `jsem@vaclavpavek.cz` |
 
 **Anti-spam** v [`contact.php`](./public/api/contact.php) – pure PHP,
-žádný externí API:
+žádný externí API, čtyři vrstvy:
 
 1. **Honeypot** `website` – skryté pole; bot ho vyplní, zprávu zahodíme
-   a vracíme `200 OK`, ať bot nedostane signál „zkus jinak".
-2. **Time-trap** – JS v `ContactForm.astro` při načtení nastaví hidden
-   `loaded_at = Date.now()`. Server odmítne submit, pokud mezitím uplynulo
-   < 3 s nebo pokud hodnota chybí (no-JS klient, headless scraper).
-3. **Rate-limit** – per-IP file counter v `sys_get_temp_dir()`, max 5
-   zpráv za 5 minut. Nad limit vrátí `429`. `flock()` proti race condition,
-   fail-open na IO chybě.
+   a vracíme silent `200 OK`.
+2. **Rate-limit** – per-IP sliding window, max 5 zpráv za 60 s.
+   `flock()` proti race, fail-open na IO chybě.
+3. **Time-trap** – JS v `ContactForm.astro` nastaví hidden
+   `loaded_at = Date.now()`. Server akceptuje jen `3 s–24 h` staré
+   razítko. Chybějící / mimo rozsah = instant trip do sin binu.
+4. **Sin bin** – překročení rate-limitu NEBO time-trap failure uloží IP
+   na 1 hodinu do karantény; všechny další pokusy vrací silent 200
+   bez odeslání mailu (bot nedostane signál „zkus jinak").
 
-Pokud bude spam přesto protékat, další vrstva = selfhosted PoW challenge
-(Altcha nebo vlastní 50řádkový, viz historie v commitech).
+State per IP (JSON `{window_start, count, blocked_until}`) žije v
+[`public/api/var/`](./public/api/var/) – gitignored adresář, vzniká za
+běhu. Lokální `.htaccess` + globální `RedirectMatch 403 ^/api/var/`
+blokují web přístup. Při deployi atomic swap state resetuje, což je OK
+(deploye jsou vzácné, horší scénář = útočník má 5 pokusů navíc).
+
+Pokud bude cílený spam přesto protékat, další vrstva = selfhosted PoW
+challenge (Altcha nebo vlastní 50řádkový).
 
 ### Devcontainer
 

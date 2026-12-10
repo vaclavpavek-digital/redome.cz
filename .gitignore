@@ -23,10 +23,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Lokální override PHP konfigurace (hCaptcha secret pro kontaktní formulář).
-# Build hook v astro.config.mjs ho po sobě smaže z dist/, aby se nedostal
-# do deploy streamu. Na produkci žije obdobný soubor v document_root Wedosu.
-public/api/config.local.php
+# Runtime state kontaktního formuláře (per-IP rate-limit čítače + sin-bin).
+# Vytváří contact.php za běhu; při deployi se neposílá, na produkci vzniká
+# znovu. .htaccess uvnitř brání web přístupu – viz contact.php.
+public/api/var/
 
 # Editor / OS
 .DS_Store

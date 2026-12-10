@@ -4,11 +4,16 @@
  *
  * Anti-spam (žádný externí API, zero-install, pure PHP):
  *   1. Honeypot `website` – skryté pole; bot ho vyplní, zprávu zahodíme.
- *   2. Time-trap – klient pošle `loaded_at` timestamp (ms, nastaven JS při
- *      načtení formuláře). Rejectneme, pokud chybí nebo delta < 3 s
- *      (lidé neodesílají instantně; boti scraperu vynechávají JS).
- *   3. Rate-limit – per-IP file counter v sys_get_temp_dir, max 5 zpráv
- *      za 5 minut. Nad limit vrátí 429. Nevyžaduje DB ani APCu.
+ *   2. Rate-limit – per-IP file counter v ./var/, max 5 zpráv za 60 s.
+ *   3. Time-trap – klient pošle `loaded_at` timestamp (ms, nastaven JS při
+ *      načtení formuláře). Rejectneme, pokud chybí nebo delta < 3 s.
+ *   4. Sin bin – překročení rate-limitu NEBO chybějící/nevalidní loaded_at
+ *      uloží IP do karantény na 1 hodinu. Všechny další pokusy vrátí
+ *      silent 200 OK (bez odeslání mailu), aby bot nedostal signál.
+ *
+ * Perzistence: JSON soubor per IP (hash) v adresáři vedle contact.php,
+ * `./var/rl_<sha256ip>.json`. Flock proti race condition. Fail-open na
+ * IO chybě – nechceme rozbít formulář kvůli chybě filesystému.
  *
  * Response: pro `Accept: application/json` (AJAX) JSON s `errors`
  * (per-field) a `message` (obecné). Jinak text/plain pro no-JS fallback,
@@ -71,64 +76,118 @@ if (!empty($_POST['website'] ?? '')) {
 
 $remoteIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
 
-// --- Rate-limit ------------------------------------------------------------
-// Per-IP file counter: max 5 submissions per 5 min window. Soubor v
-// sys_get_temp_dir() s JSON obsahem {window_start, count}. Flock proti
-// race condition. Fail-open na IO chybě – nechceme rozbít formulář kvůli
-// zaplněnému /tmp.
+// --- Rate-limit + sin bin --------------------------------------------------
+// Konfigurace: 5 zpráv za 60 s v sliding window. Překročení = IP jde do
+// sin bin na 1 hodinu. Tam všechny pokusy vrací silent 200.
+const RL_WINDOW_SECONDS   = 60;
+const RL_MAX_REQUESTS     = 5;
+const RL_SIN_BIN_SECONDS  = 3600;
+const RL_LOADED_AT_MIN_S  = 3;
+const RL_LOADED_AT_MAX_S  = 86400;
+
 /**
- * @return bool true pokud je request pod limitem
+ * Atomicky přečte + updatuje per-IP state. Všechny cesty držíme pod jedním
+ * lockem, aby dva paralelní requesty nemohly oba projet 5. slot.
+ *
+ * @param string $ip        REMOTE_ADDR, prázdný = nemůžeme rate-limitovat.
+ * @param bool   $tripSinBin true vynutí přechod do sin binu (volá se po
+ *                          time-trap failure – chceme, aby další pokus
+ *                          ze stejné IP byl tiše zahozen).
+ * @return string  '' = pusť dál, 'blocked' = v sin bin, 'over' = právě
+ *                 překročil limit (= teď v sin bin), 'tripped' = time-trap
+ *                 trip (= teď v sin bin). Pro všechny tři „blocking" stavy
+ *                 volající má odpovědět silent 200.
  */
-function rateLimitAllow(string $ip, int $maxRequests = 5, int $windowSeconds = 300): bool
+function rateLimitTick(string $ip, bool $tripSinBin = false): string
 {
     if ($ip === '') {
-        return true;
+        return '';
     }
-    $file = sys_get_temp_dir() . '/redome_rl_' . hash('sha256', $ip) . '.json';
+
+    $dir = __DIR__ . '/var';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0775, true);
+        // Pojistka – samostatný .htaccess uvnitř adresáře. V public/.htaccess
+        // je sice globální `RedirectMatch 403 ^/api/var/`, ale kdyby ten
+        // někdo omylem odstranil, lokální `Require all denied` to pokryje.
+        $ht = $dir . '/.htaccess';
+        if (!is_file($ht)) {
+            @file_put_contents($ht, "Require all denied\n");
+        }
+    }
+
+    $file = $dir . '/rl_' . hash('sha256', $ip) . '.json';
     $fp = @fopen($file, 'c+');
     if ($fp === false) {
-        return true;
+        return '';
     }
+
     try {
         if (!flock($fp, LOCK_EX)) {
-            return true;
+            return '';
         }
-        $raw = stream_get_contents($fp);
+        $raw  = stream_get_contents($fp);
         $data = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
-        $windowStart = is_array($data) ? (int)($data['window_start'] ?? 0) : 0;
-        $count       = is_array($data) ? (int)($data['count']        ?? 0) : 0;
-        $now = time();
-        if ($now - $windowStart > $windowSeconds) {
-            $windowStart = $now;
-            $count = 0;
+        $data = is_array($data) ? $data : [];
+
+        $now          = time();
+        $windowStart  = (int)($data['window_start']  ?? 0);
+        $count        = (int)($data['count']         ?? 0);
+        $blockedUntil = (int)($data['blocked_until'] ?? 0);
+
+        // 1) Už sedí v sin binu → silent block, bez inkrementu.
+        if ($blockedUntil > $now) {
+            return 'blocked';
         }
-        $count++;
-        $allowed = $count <= $maxRequests;
+
+        // 2) Vynucený přechod do sin binu (time-trap failure).
+        if ($tripSinBin) {
+            $blockedUntil = $now + RL_SIN_BIN_SECONDS;
+            $ret = 'tripped';
+        } else {
+            // 3) Normální tick v sliding window.
+            if ($now - $windowStart > RL_WINDOW_SECONDS) {
+                $windowStart = $now;
+                $count = 0;
+            }
+            $count++;
+            if ($count > RL_MAX_REQUESTS) {
+                $blockedUntil = $now + RL_SIN_BIN_SECONDS;
+                $ret = 'over';
+            } else {
+                $ret = '';
+            }
+        }
+
         ftruncate($fp, 0);
         rewind($fp);
-        fwrite($fp, json_encode(['window_start' => $windowStart, 'count' => $count]));
-        return $allowed;
+        fwrite($fp, (string)json_encode([
+            'window_start'  => $windowStart,
+            'count'         => $count,
+            'blocked_until' => $blockedUntil,
+        ]));
+        return $ret;
     } finally {
         @flock($fp, LOCK_UN);
         @fclose($fp);
     }
 }
 
-if (!rateLimitAllow($remoteIp)) {
-    respond(429, [
-        'ok' => false,
-        'message' => 'Příliš mnoho pokusů. Zkuste to prosím za chvíli znovu.',
-    ]);
+$rlState = rateLimitTick($remoteIp);
+if ($rlState !== '') {
+    // 'blocked' = už v sin bin; 'over' = právě překročen limit.
+    // Oběma odpovídáme tiše, ať bot nedostane „zkus jinak" signál.
+    respond(200, ['ok' => true]);
 }
 
 // --- Time-trap -------------------------------------------------------------
 // JS při načtení formuláře nastaví hidden `loaded_at` na Date.now(). Pokud
-// chybí nebo delta < 3 s, je to pravděpodobně bot, který formulář scrapnul
-// a hned POSTnul. Horní hranice 24 h brání replayi staré stránky.
-$loadedAtMs = (int)($_POST['loaded_at'] ?? 0);
+// chybí, je příliš rychlý nebo starý než 24 h, strčíme IP do sin binu –
+// legitimní browser by měl vždy odeslat časový razítko v platném rozmezí.
+$loadedAtMs   = (int)($_POST['loaded_at'] ?? 0);
 $deltaSeconds = $loadedAtMs > 0 ? (time() - intdiv($loadedAtMs, 1000)) : -1;
-if ($deltaSeconds < 3 || $deltaSeconds > 86400) {
-    // Tváříme se jako úspěch, ať bot nedostane signál „zkus jinak".
+if ($deltaSeconds < RL_LOADED_AT_MIN_S || $deltaSeconds > RL_LOADED_AT_MAX_S) {
+    rateLimitTick($remoteIp, true);
     respond(200, ['ok' => true]);
 }
 

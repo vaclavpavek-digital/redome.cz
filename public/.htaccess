@@ -200,12 +200,17 @@ ServerSignature Off
   Require all denied
 </FilesMatch>
 
-# Konfigurační PHP soubory – `config.php`, `config.local.php` apod.
-# nesmí být přístupné zvenku. `contact.php` je includuje server-side,
-# externí GET musí dostat 403.
-<FilesMatch "(^|/)(config|config\.local)\.php$">
+# Konfigurační PHP soubory – `config.php` apod. nesmí být přístupné
+# zvenku. `contact.php` je includuje server-side, externí GET musí
+# dostat 403.
+<FilesMatch "(^|/)config\.php$">
   Require all denied
 </FilesMatch>
+
+# Runtime state kontaktního formuláře (rate-limit JSON per IP) v
+# `api/var/`. Interní directory, nemá web povolen. Pojistka k lokálnímu
+# `.htaccess`, který tam contact.php vytváří při prvním běhu.
+RedirectMatch 403 ^/api/var(/|$)
 
 # ---------------------------------------------------------------------
 # 404 stránka (Astro ji generuje jako /404.html)
