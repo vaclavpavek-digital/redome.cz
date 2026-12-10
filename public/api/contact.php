@@ -293,7 +293,14 @@ $headers = implode("\r\n", [
     'X-Mailer: redome.cz/contact.php',
 ]);
 
-if (!mail($mailTo, $subject, $body, $headers)) {
+// `-f` nastavuje envelope sender (return-path). Wedos to striktně
+// vyžaduje – bez něj SPF check selže na jejich straně a mail se
+// nedoručí. Musí to být schránka na vlastní doméně, NIKDY e-mail
+// z formuláře (= spoofing, reject z cizí SPF).
+// https://kb.wedos.com/cs/webhosting/php-mail-return-path.html
+$envelopeSender = '-fnoreply@redome.cz';
+
+if (!mail($mailTo, $subject, $body, $headers, $envelopeSender)) {
     respond(500, [
         'ok' => false,
         'message' => 'Zprávu se nepodařilo odeslat. Zkuste to prosím znovu nebo nám zavolejte.',
