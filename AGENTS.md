@@ -57,13 +57,9 @@ v Docker named volumes (`claude-config-redomecz`, `copilot-config-redomecz`).
 v gitu. Žádný secret, žádný `config.local.php`, žádné `.env` (Wedos
 hosting přes env stejně neumí).
 
-Příjemce mailu z formuláře se přepíná podle `IS_PRODUCTION`
-(= `SERVER_NAME === 'www.redome.cz'`):
-
-| Prostředí                  | Mail chodí na         |
-| -------------------------- | --------------------- |
-| produkce (`www.redome.cz`) | `redome@redome.cz`    |
-| stage + feature + lokál    | `jsem@vaclavpavek.cz` |
+Příjemce mailu z formuláře je **jednotný napříč prostředími**
+(produkce, stage i lokál) → `redome@redome.cz`. Testovací odeslání
+ze stage se tedy projeví i tam, což je domluveno se zákazníkem.
 
 **Anti-spam** v [`contact.php`](./public/api/contact.php) – pure PHP,
 žádný externí API, čtyři vrstvy:
