@@ -277,18 +277,40 @@ if ($fieldErrors !== []) {
 // Sanitizace hlaviček – zabráníme injekci CRLF do Subject/From/Reply-To
 $strip = static fn(string $s): string => str_replace(["\r", "\n"], ' ', $s);
 
+// Allowlist služeb – zdroj pravdy pro subject i tělo mailu. Frontend
+// (ContactForm.astro) posílá slug přes hidden input `service` podle
+// stránky, na které formulář sedí. Neznámá / chybějící hodnota = kontakt.
+// Trvání zrcadlo frontmatteru v src/content/services/*.md.
+$services = [
+    'kontakt'          => ['label' => 'Kontakt',          'duration' => null],
+    'reiki'            => ['label' => 'Reiki',            'duration' => '60–90 minut'],
+    'dornova-metoda'   => ['label' => 'Dornova metoda',   'duration' => '60 minut'],
+    'breussova-masaz'  => ['label' => 'Breussova masáž',  'duration' => '30–45 minut'],
+];
+$serviceKey = (string)($_POST['service'] ?? 'kontakt');
+if (!isset($services[$serviceKey])) {
+    $serviceKey = 'kontakt';
+}
+$serviceLabel    = $services[$serviceKey]['label'];
+$serviceDuration = $services[$serviceKey]['duration'];
+
 // RFC 2047 encoding pro Subject s diakritikou. Bez toho by se Subject
 // buď zobrazil poškozeně v klientech, které UTF-8 na Subject bez MIME
 // hintu neakceptují, nebo by SpamAssassin hodnotil negativně.
 $subject = mb_encode_mimeheader(
-    '[Redome.cz] Nová zpráva od ' . $strip($name),
+    $serviceLabel . ': ' . $strip($name),
     'UTF-8',
     'B',
     "\r\n"
 );
 
+$serviceLine = $serviceDuration !== null
+    ? sprintf("Zájem o:  %s (%s)\n", $serviceLabel, $serviceDuration)
+    : sprintf("Zájem o:  %s\n", $serviceLabel);
+
 $body = sprintf(
-    "Jméno:   %s\nE-mail:  %s\nTelefon: %s\n\nZpráva:\n%s\n",
+    "%sJméno:    %s\nE-mail:   %s\nTelefon:  %s\n\nZpráva:\n%s\n",
+    $serviceLine,
     $name,
     $email,
     $phone,

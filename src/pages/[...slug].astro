@@ -161,7 +161,7 @@ if (props.type === 'service') {
         </div>
       </article>
 
-      <ContactForm />
+      <ContactForm service={svcId as 'reiki' | 'dornova-metoda' | 'breussova-masaz'} />
     </BaseLayout>
   ) : (
     <PageLayout title={pageTitle} description={pageDescription} breadcrumbs={pageBreadcrumbs}>

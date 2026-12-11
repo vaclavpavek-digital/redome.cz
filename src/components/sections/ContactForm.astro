@@ -10,9 +10,16 @@ interface Props {
    * Použij na /kontakty, kde jsou kontakty výše (jinak by se duplikovaly).
    */
   compact?: boolean;
+
+  /**
+   * Předvybraná služba v dropdownu („Chci se objednat na / Mám dotaz").
+   * Slug odpovídá klíčům v `SERVICE_OPTIONS` níže; neznámá hodnota se
+   * ignoruje a dropdown startuje na výchozí „Kontakt".
+   */
+  service?: 'kontakt' | 'reiki' | 'dornova-metoda' | 'breussova-masaz';
 }
 
-const { compact = false } = Astro.props;
+const { compact = false, service = 'kontakt' } = Astro.props;
 ---
 
 <section
@@ -79,6 +86,12 @@ const { compact = false } = Astro.props;
         autocomplete="tel"
         placeholder="+420"
       />
+      <!-- Předvybraný záměr podle stránky, na které formulář sedí.
+           Není vidět – zákazník nemusí nic klikat. `[...slug].astro`
+           přepíná na konkrétní službu, ostatní stránky zůstávají
+           na „kontakt". Backend zná allowlist. -->
+      <input type="hidden" name="service" value={service} />
+
       <Textarea
         id="contact-message"
         name="message"
