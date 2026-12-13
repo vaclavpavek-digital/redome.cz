@@ -7,7 +7,20 @@ order: 25
 section: optional
 ---
 
+import { Image } from 'astro:assets';
+import flowersImg from '~/assets/images/flowers.jpg';
+
 # Třezalkový olej – zlatý poklad přírody pro tělo i duši
+
+<Image
+  src={flowersImg}
+  alt="Třezalka tečkovaná v rozkvetlém poli"
+  widths={[600, 900, 1200]}
+  sizes="(min-width: 1024px) 60vw, 100vw"
+  class="page-hero-image"
+  loading="eager"
+  format="webp"
+/>
 
 Třezalkový olej, vyráběný macerací květů třezalky tečkované
 (_Hypericum perforatum_) v rostlinném oleji (nejčastěji slunečnicovém
