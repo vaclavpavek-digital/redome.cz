@@ -1,4 +1,5 @@
 ---
+import { getCollection, render } from 'astro:content';
 import { Image } from 'astro:assets';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import Breadcrumbs from '~/components/layout/Breadcrumbs.astro';
@@ -7,9 +8,11 @@ import PageHero from '~/components/sections/PageHero.astro';
 import ContactForm from '~/components/sections/ContactForm.astro';
 import flowersImg from '~/assets/images/flowers.jpg';
 
-const title = 'Třezalkový olej';
-const description =
-  'Třezalkový olej – zlatý poklad přírody pro tělo i duši. Účinky, bezpečnost a návod, jak si olej z květů třezalky tečkované vyrobit doma.';
+const pages = await getCollection('pages');
+const page = pages.find((p) => p.id === 'trezalkovy-olej');
+if (!page) throw new Error('content/pages/trezalkovy-olej.md chybí');
+
+const { Content } = await render(page);
 
 const breadcrumbs = [
   { name: 'Domů', url: '/' },
@@ -17,7 +20,7 @@ const breadcrumbs = [
 ];
 ---
 
-<BaseLayout {title} {description}>
+<BaseLayout title={page.data.title} description={page.data.description}>
   <Fragment slot="head">
     <BreadcrumbsSchema items={breadcrumbs} />
   </Fragment>
@@ -26,173 +29,22 @@ const breadcrumbs = [
     <Breadcrumbs items={breadcrumbs} />
   </PageHero>
 
-  <article class="container reiki-page">
-    <!-- Intro: text vlevo + obrázek třezalky vpravo -->
-    <section class="reiki-section reiki-section--split">
-      <div class="reiki-section__text reiki-prose">
-        <p>
-          Třezalkový olej, vyráběný macerací květů třezalky tečkované (<em>Hypericum perforatum</em
-          >) v rostlinném oleji (nejčastěji slunečnicovém nebo olivovém), je přírodní léčivý
-          prostředek s dlouhou tradicí v lidovém léčitelství. Tato zlatavě červená tekutina v sobě
-          nese silnou sluneční energii a nabízí široké spektrum účinků pro tělo i duši.
-        </p>
-
-        <h2>Hojivé účinky na pokožku</h2>
-        <p>
-          Třezalkový olej je známý svými <strong>regeneračními a hojivými vlastnostmi</strong>.
-          Pomáhá při:
-        </p>
-        <ul>
-          <li>popáleninách (včetně spálení od slunce),</li>
-          <li>drobných ranách a odřeninách,</li>
-          <li>pohmožděninách a modřinách,</li>
-          <li>jizvách a striích,</li>
-          <li>ekzémech a suché, podrážděné pokožce.</li>
-        </ul>
-        <p>Jeho protizánětlivé a antibakteriální účinky napomáhají rychlejší regeneraci tkání.</p>
+  <!-- Hlavní obsah: text vlevo + fotka třezalky vpravo (stejný split jako /co-je-reiki) -->
+  <article class="container subpage">
+    <section class="subpage__split">
+      <div class="subpage__prose">
+        <Content />
       </div>
-      <div class="reiki-section__visual reiki-section__visual--right">
+      <div class="subpage__visual">
         <Image
           src={flowersImg}
           alt="Třezalka tečkovaná v rozkvetlém poli"
           widths={[400, 600, 800, 1200]}
           sizes="(min-width: 1024px) 40vw, 100vw"
-          class="reiki-image"
+          class="subpage__image"
           loading="eager"
           format="webp"
         />
-      </div>
-    </section>
-  </article>
-
-  <!-- Zelený claim banner, stejně jako na /co-je-reiki -->
-  <section class="reiki-claim" aria-label="Citát">
-    <div class="container">
-      <p>
-        Jemný, ale mocný spojenec – spojuje sílu slunce, léčivých rostlin a klidu. Vhodný pro
-        fyzickou regeneraci i pro energetické a emoční vyrovnání.
-      </p>
-    </div>
-  </section>
-
-  <!-- Další účinky, bezpečnost, použití (plná šířka) -->
-  <article class="container">
-    <section class="reiki-section">
-      <div class="reiki-prose">
-        <h2>Úleva při bolestech svalů a kloubů</h2>
-        <p>
-          Díky svým <strong>protizánětlivým vlastnostem</strong> je třezalkový olej výborným pomocníkem
-          při masážích:
-        </p>
-        <ul>
-          <li>uvolňuje napjaté svaly,</li>
-          <li>tiší bolesti zad, kloubů i revmatické potíže,</li>
-          <li>podporuje prokrvení a detoxikaci tkání.</li>
-        </ul>
-        <p>
-          Masáž s třezalkovým olejem je mimo jiné klíčovou součástí
-          <a href="/breussova-masaz">Breussovy masáže</a>, kde se jemně vmasírovává do páteře a
-          vyživuje meziobratlové ploténky.
-        </p>
-
-        <h2>Podpora duševní rovnováhy</h2>
-        <p>
-          Třezalka je známá i jako <strong>přírodní antidepresivum</strong> – její účinné látky (zejména
-          hypericin) pomáhají harmonizovat nervovou soustavu. Třezalkový olej, aplikovaný například na
-          solar plexus nebo šíji, může navodit pocit klidu, zmírnit stres, úzkosti a psychické napětí.
-        </p>
-
-        <h2>Důležité upozornění</h2>
-        <p>
-          Třezalkový olej je fotosenzitivní – <strong>nevystavujte pokožku slunci</strong> po jeho aplikaci,
-          jinak může dojít k podráždění nebo pigmentovým skvrnám. Nejlépe jej používat večer nebo zakrýt
-          ošetřenou oblast.
-        </p>
-
-        <h2>Jak olej používat?</h2>
-        <ul>
-          <li><strong>Na kůži</strong> – lokálně nanést na postižené místo nebo při masáži.</li>
-          <li>
-            <strong>K energetickému ošetření</strong> – vetřít do oblasti čaker, kde cítíme napětí.
-          </li>
-          <li>
-            <strong>Jako součást rituálů</strong> – ideální pro harmonizační večerní péči nebo po náročném
-            dni.
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Návod na výrobu -->
-    <section class="reiki-section">
-      <div class="reiki-prose">
-        <h2>Jak si doma vyrobit třezalkový olej</h2>
-
-        <h3>Co budete potřebovat</h3>
-        <ul>
-          <li>Čerstvé květy třezalky tečkované (nejlépe nasbírané za slunečného dne)</li>
-          <li>
-            Kvalitní rostlinný olej (olivový, slunečnicový nebo mandlový – za studena lisovaný)
-          </li>
-          <li>Čistou a suchou sklenici s širokým hrdlem</li>
-          <li>Jemné sítko nebo plátýnko na scezení</li>
-          <li>Lahvičku na hotový olej (tmavá skleněná)</li>
-        </ul>
-
-        <h3>Postup</h3>
-        <ol>
-          <li>
-            <strong>Sbírejte květy třezalky</strong> ideálně v době největšího rozkvětu – tedy okolo svátku
-            sv. Jana (24. června). Vyberte zdravé a čisté květy bez rosy.
-          </li>
-          <li>
-            <strong>Nechte je pár hodin zavadnout</strong> na stinném místě, aby se odpařila přebytečná
-            vlhkost. Zabráníte tím vzniku plísně v oleji.
-          </li>
-          <li>
-            <strong>Vložte květy do sklenice</strong> – naplňte ji volně cca do dvou třetin.
-          </li>
-          <li>
-            <strong>Zalijte květy olejem</strong>, aby byly úplně ponořené. Přes hrdlo dejte
-            plátýnko nebo papírovou utěrku s gumičkou, aby olej mohl „dýchat".
-          </li>
-          <li>
-            <strong>Postavte sklenici na slunné místo</strong> (např. okenní parapet) a nechte
-            <strong> macerovat 3 až 6 týdnů</strong>. Každý den lehce protřepte nebo zamíchejte;
-            zkontrolujte, zda je třezalka ponořená.
-          </li>
-          <li>
-            Olej se postupně zbarví <strong>do červena</strong> – známka uvolněného hypericinu.
-          </li>
-          <li>
-            Po uplynutí doby <strong>olej preceďte přes plátýnko</strong> a vymačkejte zbylé květy. Hotový
-            olej přelijte do <strong>tmavé skleněné lahvičky</strong> a uložte na chladné, tmavé místo.
-          </li>
-        </ol>
-
-        <h3>Trvanlivost</h3>
-        <p>
-          Při dobrém skladování vydrží cca <strong>6–12 měsíců</strong>. Můžete přidat pár kapek
-          přírodního vitamínu E jako konzervant.
-        </p>
-
-        <h3>Poznámka</h3>
-        <p>
-          Tento olej <strong>není vhodné používat před pobytem na slunci</strong>, protože třezalka
-          zvyšuje fotosenzitivitu pokožky.
-        </p>
-      </div>
-    </section>
-
-    <!-- Related link -->
-    <section class="reiki-section">
-      <div class="reiki-prose">
-        <p>
-          Zajímá vás, jaké další přírodní prostředky s dlouhou tradicí dnes věda zkoumá? Přečtěte si
-          článek o <a href="/draci-krev">Dračí krvi</a> – pryskyřici amazonského stromu <em
-            >Croton lechleri</em
-          >.
-        </p>
       </div>
     </section>
   </article>
@@ -201,68 +53,47 @@ const breadcrumbs = [
 </BaseLayout>
 
 <style>
-  /* Sekce sdílí vzhled s /co-je-reiki – stejná třída `.reiki-section`,
-     `.reiki-prose` apod. Styling je v co-je-reiki.astro (scoped). Kdyby
-     kolidovalo scopování, přenést prose + section styly do global.css
-     nebo samostatné komponenty, aby se sdílely správně. */
-  .reiki-page {
+  .subpage {
     padding-block: var(--space-4) var(--space-3);
   }
-  .reiki-section {
-    margin-block: var(--space-5);
-  }
-  .reiki-section--split {
+  .subpage__split {
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--space-4);
-    align-items: center;
+    align-items: start;
   }
   @media (min-width: 1024px) {
-    .reiki-section--split {
+    .subpage__split {
       grid-template-columns: 1.3fr 1fr;
     }
-    .reiki-section--reverse {
-      grid-template-columns: 1fr 1.3fr;
-    }
   }
-  .reiki-prose :global(h2) {
+  .subpage__image {
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    position: sticky;
+    top: var(--space-4);
+  }
+  .subpage__prose :global(h2) {
     color: var(--color-primary-dark);
     margin-top: var(--space-4);
   }
-  .reiki-prose > :global(h2:first-of-type),
-  .reiki-prose :global(h2:first-child) {
+  .subpage__prose > :global(h2:first-of-type),
+  .subpage__prose :global(h2:first-child) {
     margin-top: 0;
   }
-  .reiki-prose :global(h3) {
+  .subpage__prose :global(h3) {
     color: var(--color-primary-dark);
     margin-top: var(--space-3);
   }
-  .reiki-prose :global(p) {
+  .subpage__prose :global(p) {
     line-height: var(--leading-relaxed);
   }
-  .reiki-prose :global(ul),
-  .reiki-prose :global(ol) {
+  .subpage__prose :global(ul),
+  .subpage__prose :global(ol) {
     padding-left: var(--space-2);
     margin-bottom: var(--space-2);
   }
-  .reiki-prose :global(li) {
+  .subpage__prose :global(li) {
     margin-bottom: 0.4rem;
-  }
-  .reiki-image {
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-  }
-  .reiki-claim {
-    background: var(--color-secondary);
-    padding-block: var(--space-4);
-  }
-  .reiki-claim p {
-    color: var(--color-primary-dark);
-    font-size: var(--text-18);
-    font-style: italic;
-    text-align: center;
-    max-width: 60rem;
-    margin: 0 auto;
-    line-height: var(--leading-relaxed);
   }
 </style>

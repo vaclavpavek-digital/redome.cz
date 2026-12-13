@@ -7,8 +7,6 @@ order: 30
 section: optional
 ---
 
-# Dračí krev – dar amazonské přírody
-
 ## Tajemství ukryté v červené míze
 
 Představte si strom, z jehož kmene po naříznutí vytéká tmavě červená
