@@ -6,8 +6,8 @@ import Breadcrumbs from '~/components/layout/Breadcrumbs.astro';
 import BreadcrumbsSchema from '~/components/schema/Breadcrumbs.astro';
 import FAQPage from '~/components/schema/FAQPage.astro';
 import ContactForm from '~/components/sections/ContactForm.astro';
+import PageHero from '~/components/sections/PageHero.astro';
 import Button from '~/components/ui/Button.astro';
-import heroImg from '~/assets/images/hero-hp.jpg';
 import planetImg from '~/assets/images/what-is-reiki.jpg';
 import flowersImg from '~/assets/images/flowers.jpg';
 import masterImg from '~/assets/images/master-karel.jpg';
@@ -37,32 +37,11 @@ const faqItems = faqs.map((f) => ({
     {faqItems.length > 0 && <FAQPage items={faqItems} />}
   </Fragment>
 
-  <!-- Hero ve stylu Figma Subpage – stejná ilustrace jako HP -->
-  <section class="reiki-hero" aria-labelledby="reiki-hero-title">
-    <div class="reiki-hero__bg" aria-hidden="true">
-      <Image
-        src={heroImg}
-        alt=""
-        widths={[800, 1200, 1600, 2400]}
-        sizes="100vw"
-        loading="eager"
-        fetchpriority="high"
-        format="webp"
-      />
-      <div class="reiki-hero__overlay"></div>
-    </div>
-    <div class="container reiki-hero__inner">
-      <div class="reiki-hero__content">
-        <h1 id="reiki-hero-title">Co je Reiki?</h1>
-        <p class="reiki-hero__subtitle">Harmonizace těla, mysli i duše původem z Japonska.</p>
-        <Button href="#formular" variant="soft" color="primary">Objednat terapii</Button>
-      </div>
-    </div>
-  </section>
+  <PageHero title="Co je Reiki?" subtitle="Harmonizace těla, mysli i duše původem z Japonska.">
+    <Breadcrumbs items={breadcrumbs} />
+  </PageHero>
 
   <article class="container reiki-page">
-    <Breadcrumbs items={breadcrumbs} />
-
     <!-- Hlavní popis Reiki + obrázek napravo -->
     <section class="reiki-section reiki-section--split">
       <div class="reiki-section__text reiki-prose">
@@ -154,62 +133,6 @@ const faqItems = faqs.map((f) => ({
 </BaseLayout>
 
 <style>
-  /* === Hero === */
-  .reiki-hero {
-    position: relative;
-    color: var(--color-white);
-    overflow: hidden;
-    isolation: isolate;
-  }
-  .reiki-hero__bg {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-  }
-  .reiki-hero__bg img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 75% center;
-  }
-  .reiki-hero__overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(
-      to right,
-      var(--color-primary-dark) 0%,
-      var(--color-primary) 32%,
-      color-mix(in srgb, var(--color-primary) 60%, transparent) 48%,
-      transparent 62%
-    );
-  }
-  .reiki-hero__inner {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    align-items: center;
-    min-height: 42vh;
-    padding-block: var(--space-6) var(--space-5);
-  }
-  .reiki-hero h1 {
-    color: var(--color-white);
-    font-size: clamp(2rem, 4vw, var(--text-h1));
-    text-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
-    margin-bottom: var(--space-2);
-  }
-  .reiki-hero__subtitle {
-    font-size: var(--text-18);
-    color: var(--color-gray-100);
-    margin-bottom: var(--space-3);
-    max-width: 32rem;
-  }
-  @media (min-width: 1024px) {
-    .reiki-hero__content {
-      max-width: 36rem;
-    }
-  }
-
   /* === Sekce === */
   .reiki-page {
     padding-block: var(--space-4) var(--space-3);

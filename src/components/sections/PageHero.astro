@@ -1,0 +1,127 @@
+---
+/**
+ * Sdílený hero banner pro všechny vnitřní stránky (ne HP).
+ * Udržuje jednotnou vizuální identitu (stejné pozadí, overlay, typografie)
+ * přes:
+ *   - vysvětlovací stránky (/co-je-reiki, /trezalkovy-olej, …)
+ *   - detail služby (/reiki, /dornova-metoda, /breussova-masaz)
+ *
+ * HP (`Hero.astro`) zůstává samostatná – je výrazně vyšší a má dvě
+ * tlačítka.
+ *
+ * Breadcrumbs lze vložit přes default slot (umístí se nad H1 uvnitř
+ * hero obsahu – stejně jako je v Subpage2 Figma šabloně).
+ */
+import { Image } from 'astro:assets';
+import Button from '~/components/ui/Button.astro';
+import heroImg from '~/assets/images/hero-hp.jpg';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  /** Text CTA; pass `null`/`undefined` k vynechání tlačítka. */
+  ctaText?: string;
+  /** Výchozí `#formular` – scroll ke kontaktnímu formuláři na téže stránce. */
+  ctaHref?: string;
+}
+
+const { title, subtitle, ctaText = 'Objednat terapii', ctaHref = '#formular' } = Astro.props;
+---
+
+<section class="page-hero" aria-labelledby="page-hero-title">
+  <div class="page-hero__bg" aria-hidden="true">
+    <Image
+      src={heroImg}
+      alt=""
+      widths={[800, 1200, 1600, 2400]}
+      sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
+      format="webp"
+    />
+    <div class="page-hero__overlay"></div>
+  </div>
+  <div class="container page-hero__inner">
+    <div class="page-hero__content">
+      <slot />
+      <h1 id="page-hero-title">{title}</h1>
+      {subtitle && <p class="page-hero__subtitle">{subtitle}</p>}
+      {
+        ctaText && (
+          <Button href={ctaHref} variant="soft" color="primary">
+            {ctaText}
+          </Button>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    position: relative;
+    color: var(--color-white);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .page-hero__bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+  .page-hero__bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 75% center;
+  }
+  .page-hero__overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      to right,
+      var(--color-primary-dark) 0%,
+      var(--color-primary) 32%,
+      color-mix(in srgb, var(--color-primary) 60%, transparent) 48%,
+      transparent 62%
+    );
+  }
+  .page-hero__inner {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    align-items: center;
+    /* Subpage hero je úmyslně nižší než HP (50vh) – hierarchie:
+       HP je výkladní skříň, podstránky mu uvolňují pozornost pro obsah. */
+    min-height: 28vh;
+    padding-block: var(--space-5) var(--space-4);
+  }
+  /* Breadcrumbs vložené slotem – ztišíme kontrast na světlé pozadí hero. */
+  .page-hero__content :global(.breadcrumbs ol) {
+    color: color-mix(in srgb, var(--color-white) 75%, transparent);
+    margin-bottom: var(--space-2);
+  }
+  .page-hero__content :global(.breadcrumbs a),
+  .page-hero__content :global(.breadcrumbs [aria-current='page']) {
+    color: var(--color-white);
+  }
+  .page-hero h1 {
+    color: var(--color-white);
+    font-size: clamp(2rem, 4vw, var(--text-h1));
+    text-shadow: 0 2px 12px rgb(0 0 0 / 0.25);
+    margin-bottom: var(--space-2);
+  }
+  .page-hero__subtitle {
+    font-size: var(--text-18);
+    color: var(--color-gray-100);
+    margin-bottom: var(--space-3);
+    max-width: 36rem;
+    font-style: italic;
+  }
+  @media (min-width: 1024px) {
+    .page-hero__content {
+      max-width: 38rem;
+    }
+  }
+</style>

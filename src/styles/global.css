@@ -116,14 +116,6 @@ video {
   display: block;
 }
 
-/* Hero obrázek v MDX stránkách (např. /trezalkovy-olej). */
-.page-hero-image {
-  width: 100%;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  margin-block: var(--space-2) var(--space-3);
-}
-
 button {
   font-family: inherit;
 }
