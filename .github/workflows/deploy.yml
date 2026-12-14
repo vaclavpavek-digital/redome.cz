@@ -25,7 +25,15 @@ jobs:
   detect:
     name: Detekce deploy targetu
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.conclusion == 'success'
+    # Filtr `event == 'push'` zabraňuje duplikaci Deploy runů. Když je PR
+    # z `nahled` otevřený, každý commit spouští CI dvakrát (`push` + `pull_
+    # request.synchronize`). Oba doběhnou úspěšně a bez filtru by i druhý
+    # (pull_request) triggeroval Deploy workflow, který sice skipne upload
+    # (není deploy-* artifact z té CI), ale v Actions se zobrazí navíc.
+    # Merge PR do `www` se taky počítá jako push → tato filtrace ho nezabije.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
     outputs:
       target: ${{ steps.find.outputs.target }}
     steps:
