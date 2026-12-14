@@ -53,7 +53,12 @@
 
 :root {
   /* === Brand barvy === */
-  --color-primary: #19868e;
+  /* WCAG 2.1 AA (text 4.5:1 na bílé) vyžaduje poměr ≥ 4.5. Původní #19868e
+     měl 4.337 – bílý text na primary-fill tlačítku nesplňoval normu, hlavně
+     u menších velikostí. Posun na #147378 drží stejný teal odstín, kontrast
+     s bílou stoupá na ≈5.0:1. Vedle buttonů to ovlivní i odkazy, focus ring
+     a všechna interaktivní místa, kde je token použit – všude ve prospěch. */
+  --color-primary: #147378;
   --color-primary-dark: #003138;
   --color-primary-light: #e6f0f2;
   --color-secondary: #c3dacd;

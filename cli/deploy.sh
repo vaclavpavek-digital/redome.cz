@@ -28,7 +28,10 @@
 #   - dist/ s předbuildovaným statickým výstupem (`make build`)
 # ============================================================================
 
-set -euo pipefail
+# `-E` zajistí, že ERR trap platí i uvnitř funkcí a subshellů (např.
+# `lftp_run`). Bez něj by selhání během `lftp_run` v krocích 2-4 vyskočilo
+# ze skriptu bez rollbacku a nechalo live přejmenovaný na `-prev`.
+set -eEuo pipefail
 
 # ----- Konfigurace -----------------------------------------------------------
 

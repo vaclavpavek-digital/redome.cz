@@ -127,6 +127,28 @@ const faqItems = faqs.map((f) => ({
     </section>
   </article>
 
+  {
+    /* Viditelná FAQ sekce – odpovídá FAQPage JSON-LD schema výše (Google
+      vyžaduje, aby schema popisovalo obsah, který je na stránce vidět). */
+  }
+  {
+    faqItems.length > 0 && (
+      <article class="container">
+        <section class="reiki-section">
+          <h2>Časté otázky</h2>
+          <div class="reiki-faq">
+            {faqItems.map((item) => (
+              <details class="reiki-faq__item">
+                <summary>{item.question}</summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </article>
+    )
+  }
+
   <ContactForm service="reiki" />
 </BaseLayout>
 
@@ -226,5 +248,44 @@ const faqItems = faqs.map((f) => ({
   }
   .lineage li:last-child {
     border-bottom: 0;
+  }
+
+  /* === FAQ === */
+  .reiki-faq {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: var(--space-2);
+  }
+  .reiki-faq__item {
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+  }
+  .reiki-faq__item summary {
+    cursor: pointer;
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    color: var(--color-primary-dark);
+    list-style: none;
+  }
+  .reiki-faq__item summary::-webkit-details-marker {
+    display: none;
+  }
+  .reiki-faq__item summary::after {
+    content: '+';
+    float: right;
+    color: var(--color-primary);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .reiki-faq__item[open] summary::after {
+    content: '−';
+  }
+  .reiki-faq__item p {
+    padding: 0 1.25rem 1rem;
+    margin: 0;
+    line-height: var(--leading-relaxed);
+    color: var(--color-gray-800);
   }
 </style>
