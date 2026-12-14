@@ -9,8 +9,6 @@ import { SITE, CREDITS } from '~/lib/site';
  * extension na správné URL.
  */
 export const GET: APIRoute = () => {
-  const lastUpdated = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-
   const teamBlock = CREDITS.authors
     .flatMap((author) => [
       `  ${author.name}`,
@@ -20,17 +18,19 @@ export const GET: APIRoute = () => {
     ])
     .join('\n');
 
+  // `Last updated` záměrně vynecháno – build-time timestamp by lhal
+  // (změna nemusela být v týmu/webu, jen deploy). Verze PHP vynechána
+  // – nechceme udržovat číslo při každé aktualizaci. Hosting úmyslně
+  // vynechán – nechceme útočníkům zjednodušit mapping stacku.
   const body = [
     '/* TEAM */',
     '',
     teamBlock,
     '/* SITE */',
     '',
-    `  Last updated: ${lastUpdated}`,
     `  Site: ${SITE.url}`,
     `  Standards: HTML5, CSS3, WCAG 2.2 AA`,
-    `  Components: Astro 5, Tailwind CSS, PHP 8.5 (kontaktní formulář)`,
-    `  Hosting: Wedos (Apache + FTPS atomic swap deploy)`,
+    `  Components: Astro, Tailwind CSS, PHP`,
     '',
     '',
   ].join('\n');
