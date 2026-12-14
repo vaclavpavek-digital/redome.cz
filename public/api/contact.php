@@ -71,6 +71,59 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     respond(405, ['ok' => false, 'message' => 'Tato adresa přijímá pouze POST.']);
 }
 
+// --- CSRF ochrana přes Origin/Referer --------------------------------------
+// Útočník může z cizí stránky submitnout formulář <form action="https://www.
+// redome.cz/api/contact.php">. Request přijde z IP návštěvníka a bez této
+// kontroly by mu rate-limit karanténa zablokovala skutečná odeslání z té IP
+// na hodinu.
+//
+// Validujeme celý origin (scheme + host + port), aby network attacker na HTTP
+// vrstvě nemohl obejít HTTPS redirect. Na produkci (www.redome.cz) uznáme jen
+// https://, na stage/dev povolíme i HTTP dev hosty, které dev stack reálně
+// používá (localhost, 127.0.0.1, host.docker.internal).
+$allowedOrigins = [
+    'https://www.redome.cz',
+    'https://nahled.redome.cz',
+    'https://redome.cz',
+];
+if (!IS_PRODUCTION) {
+    $allowedOrigins = array_merge($allowedOrigins, [
+        'http://localhost:4321',
+        'http://127.0.0.1:4321',
+        'http://host.docker.internal:4321',
+    ]);
+}
+
+/**
+ * Normalizuje URL na `scheme://host[:port]`. Prázdný vstup = ''.
+ * Prázdná odpověď znamená neparseovatelný URL.
+ */
+$originOf = static function (string $url): string {
+    if ($url === '') {
+        return '';
+    }
+    $parts = parse_url($url);
+    if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
+        return '';
+    }
+    $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+    return $parts['scheme'] . '://' . $parts['host'] . $port;
+};
+
+$origin      = (string)($_SERVER['HTTP_ORIGIN']  ?? '');
+$referer     = (string)($_SERVER['HTTP_REFERER'] ?? '');
+$originNorm  = $originOf($origin);
+$refererNorm = $originOf($referer);
+
+if (
+    ($origin !== ''  && !in_array($originNorm,  $allowedOrigins, true)) ||
+    ($referer !== '' && !in_array($refererNorm, $allowedOrigins, true)) ||
+    ($origin === ''  && $referer === '')
+) {
+    // Tiché 200, jako honeypot – útočník nedostane signál o rate-limit.
+    respond(200, ['ok' => true]);
+}
+
 // Honeypot – pokud robot vyplnil skryté pole, tváříme se OK,
 // ale zprávu zahodíme
 if (!empty($_POST['website'] ?? '')) {

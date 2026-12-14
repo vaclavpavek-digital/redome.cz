@@ -103,9 +103,17 @@ ServerSignature Off
   # https → vynucené přes mod_rewrite výše, to stačí.
   # Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" env=HTTPS
 
-  # CSP – uvolněno pro Astro (inline styly) + hCaptcha (script/frame/style/connect
-  # ze subdomén hcaptcha.com kvůli invisible captcha v kontaktním formuláři).
-  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; font-src 'self' data:; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src https://hcaptcha.com https://*.hcaptcha.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+  # CSP – `'self'` pro vše vyjma inline stylů/skriptů:
+  # - `style-src 'unsafe-inline'`: Astro scoped style bloky
+  # - `script-src 'unsafe-inline'`: JSON-LD schema bloky
+  #   (`<script type="application/ld+json">` – browser nerozlišuje type,
+  #   CSP buď povolí všechny inline scripty, nebo je potřeba hash per
+  #   block, což by si vyžádalo build-time postprocess. Pro statický
+  #   web bez user-generated content je `'unsafe-inline'` přijatelný
+  #   kompromis; `'self'` pro ostatní script loady zůstává.)
+  # Externí sítě žádné – hCaptcha jsme vyhodili (selfhosted anti-spam).
+  # Při přidání analytics/map doplnit `script-src` a `connect-src`.
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
 
   # === Cache strategie ===
   # Pravidla jdou od nejspecifičtějšího po obecné – setifempty zajistí,
@@ -133,9 +141,13 @@ ServerSignature Off
     Header setifempty Cache-Control "public, max-age=2592000"
   </FilesMatch>
 
-  # 5) HTML → 5 minut + must-revalidate (rychlé promítnutí změn obsahu)
+  # 5) HTML → 5 minut + must-revalidate (rychlé promítnutí změn obsahu).
+  #    Vary: Accept protože stejná URL vrací HTML nebo Markdown podle
+  #    klientského Accept headeru (content negotiation). Bez Vary by
+  #    shared cache mohla doručit HTML klientovi, co chce MD, a naopak.
   <FilesMatch "\.html$">
     Header setifempty Cache-Control "public, max-age=300, must-revalidate"
+    Header set Vary "Accept"
   </FilesMatch>
 
   # 6) Markdown varianty stránek → 1 hodina + Vary: Accept
