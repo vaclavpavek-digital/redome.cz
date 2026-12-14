@@ -1,0 +1,230 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import PageLayout from '~/layouts/PageLayout.astro';
+import Breadcrumbs from '~/components/layout/Breadcrumbs.astro';
+import BreadcrumbsSchema from '~/components/schema/Breadcrumbs.astro';
+import ContactForm from '~/components/sections/ContactForm.astro';
+import PageHero from '~/components/sections/PageHero.astro';
+import FAQPage from '~/components/schema/FAQPage.astro';
+import Person from '~/components/schema/Person.astro';
+import Service from '~/components/schema/Service.astro';
+import Button from '~/components/ui/Button.astro';
+
+type Props =
+  | { type: 'page'; page: CollectionEntry<'pages'> }
+  | { type: 'service'; service: CollectionEntry<'services'> };
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages');
+  const services = await getCollection('services');
+
+  return [
+    ...pages.map((page) => ({
+      params: { slug: page.id },
+      props: { type: 'page', page } satisfies Props,
+    })),
+    ...services.map((service) => ({
+      params: { slug: service.id },
+      props: { type: 'service', service } satisfies Props,
+    })),
+  ];
+}
+
+const props = Astro.props as Props;
+
+// === SERVICE detail (Subpage2 styled: hero + content + image + CTA + form) ===
+if (props.type === 'service') {
+  // (nic – render níže)
+}
+
+// === PAGE (Markdown) ===
+let pageTitle = '';
+let pageDescription = '';
+let PageContent: any = null;
+let pageBreadcrumbs: { name: string; url: string }[] = [];
+let isAbout = false;
+let faqItems: { question: string; answer: string }[] = [];
+let pageShowContact = false;
+
+if (props.type === 'page') {
+  ({ Content: PageContent } = await render(props.page));
+  pageTitle = props.page.data.title;
+  pageDescription = props.page.data.description;
+  pageBreadcrumbs = [
+    { name: 'Domů', url: '/' },
+    { name: pageTitle, url: `/${props.page.id}` },
+  ];
+  isAbout = props.page.id === 'o-nas';
+  const PAGES_WITHOUT_CTA = new Set(['ochrana-osobnich-udaju', 'kontakty']);
+  pageShowContact = !PAGES_WITHOUT_CTA.has(props.page.id);
+
+  if (props.page.id === 'co-je-reiki') {
+    const faqs = (await getCollection('faq')).sort((a, b) => a.data.order - b.data.order);
+    faqItems = faqs.map((f) => ({
+      question: f.data.question,
+      answer: (f.body ?? '').trim(),
+    }));
+  }
+}
+
+// === SERVICE detail (proměnné) ===
+let svcTitle = '';
+let svcSummary = '';
+let SvcContent: any = null;
+let svcBreadcrumbs: { name: string; url: string }[] = [];
+let svcId = '';
+let svcDuration: string | undefined;
+let svcPrice: string | undefined;
+
+if (props.type === 'service') {
+  ({ Content: SvcContent } = await render(props.service));
+  svcTitle = props.service.data.title;
+  svcSummary = props.service.data.summary;
+  svcId = props.service.id;
+  svcDuration = props.service.data.duration;
+  svcPrice = props.service.data.price;
+  svcBreadcrumbs = [
+    { name: 'Domů', url: '/' },
+    { name: 'Služby', url: '/sluzby' },
+    { name: svcTitle, url: `/${svcId}` },
+  ];
+}
+---
+
+{
+  props.type === 'service' ? (
+    <BaseLayout title={svcTitle} description={svcSummary}>
+      <Fragment slot="head">
+        <BreadcrumbsSchema items={svcBreadcrumbs} />
+        <Service name={svcTitle} description={svcSummary} slug={svcId} />
+      </Fragment>
+
+      <PageHero title={svcTitle} subtitle={svcSummary}>
+        <Breadcrumbs items={svcBreadcrumbs} />
+      </PageHero>
+
+      {/* 2-sloupcový content: text vlevo + meta/info vpravo */}
+      <article class="container svc-page">
+        <div class="svc-grid">
+          <div class="svc-prose">
+            <SvcContent />
+          </div>
+          <aside class="svc-meta">
+            <h2>Informace o sezení</h2>
+            <dl class="svc-meta__list">
+              {svcDuration && (
+                <div class="svc-meta__row">
+                  <dt>Délka sezení</dt>
+                  <dd>{svcDuration}</dd>
+                </div>
+              )}
+              {svcPrice && (
+                <div class="svc-meta__row">
+                  <dt>Cena</dt>
+                  <dd>{svcPrice}</dd>
+                </div>
+              )}
+              <div class="svc-meta__row">
+                <dt>Kde</dt>
+                <dd>Litomyšl</dd>
+              </div>
+            </dl>
+            <Button href="#formular">Objednat terapii</Button>
+            <Button href="/sluzby" variant="outline">
+              Zpět na všechny služby
+            </Button>
+          </aside>
+        </div>
+      </article>
+
+      <ContactForm service={svcId as 'reiki' | 'dornova-metoda' | 'breussova-masaz'} />
+    </BaseLayout>
+  ) : (
+    <PageLayout title={pageTitle} description={pageDescription} breadcrumbs={pageBreadcrumbs}>
+      <Fragment slot="head">
+        {isAbout && (
+          <Person
+            name="Karel Háněl"
+            jobTitle="Reiki Mistr–učitel (IV. stupeň), terapeut Dornovy metody a Breussovy masáže"
+            description={pageDescription}
+            knowsAbout={['Reiki', 'Dornova metoda', 'Breussova masáž', 'Runy', 'Numerologie']}
+          />
+        )}
+        {faqItems.length > 0 && <FAQPage items={faqItems} />}
+      </Fragment>
+
+      <PageContent />
+
+      <Fragment slot="after">{pageShowContact && <ContactForm />}</Fragment>
+    </PageLayout>
+  )
+}
+
+<style>
+  /* === Service content === */
+  .svc-page {
+    padding-block: var(--space-5) var(--space-3);
+  }
+  .svc-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  @media (min-width: 1024px) {
+    .svc-grid {
+      grid-template-columns: 2fr 1fr;
+      align-items: start;
+    }
+  }
+  .svc-prose :global(p) {
+    line-height: var(--leading-relaxed);
+  }
+  .svc-prose :global(ul) {
+    padding-left: var(--space-2);
+  }
+  .svc-prose :global(li) {
+    margin-bottom: 0.4rem;
+  }
+  .svc-meta {
+    /* Stejně jako story box v Příběhy z praxe – neutrální gray-100 */
+    background: var(--color-gray-100);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    position: sticky;
+    top: 6rem;
+  }
+  .svc-meta h2 {
+    margin: 0 0 var(--space-2);
+    color: var(--color-primary-dark);
+    font-size: var(--text-h5);
+  }
+  .svc-meta__list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .svc-meta__row {
+    display: flex;
+    justify-content: space-between;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--color-gray-300);
+  }
+  .svc-meta__row dt {
+    font-weight: 700;
+    color: var(--color-primary-dark);
+    margin: 0;
+  }
+  .svc-meta__row dd {
+    margin: 0;
+    color: var(--color-gray-800);
+  }
+  .svc-meta :global(.btn) {
+    margin-top: var(--space-1);
+    width: 100%;
+  }
+</style>

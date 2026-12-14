@@ -1,0 +1,230 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/layout/Breadcrumbs.astro';
+import BreadcrumbsSchema from '~/components/schema/Breadcrumbs.astro';
+import FAQPage from '~/components/schema/FAQPage.astro';
+import ContactForm from '~/components/sections/ContactForm.astro';
+import PageHero from '~/components/sections/PageHero.astro';
+import Button from '~/components/ui/Button.astro';
+import planetImg from '~/assets/images/what-is-reiki.jpg';
+import masterImg from '~/assets/images/master-karel.jpg';
+
+const pages = await getCollection('pages');
+const page = pages.find((p) => p.id === 'co-je-reiki');
+if (!page) throw new Error('content/pages/co-je-reiki.md chybí');
+
+const { Content } = await render(page);
+
+const breadcrumbs = [
+  { name: 'Domů', url: '/' },
+  { name: 'Co je Reiki', url: '/co-je-reiki' },
+];
+
+// FAQ se generuje ze samostatné collection (sdílí HP)
+const faqs = (await getCollection('faq')).sort((a, b) => a.data.order - b.data.order);
+const faqItems = faqs.map((f) => ({
+  question: f.data.question,
+  answer: (f.body ?? '').trim(),
+}));
+---
+
+<BaseLayout title={page.data.title} description={page.data.description}>
+  <Fragment slot="head">
+    <BreadcrumbsSchema items={breadcrumbs} />
+    {faqItems.length > 0 && <FAQPage items={faqItems} />}
+  </Fragment>
+
+  <PageHero title="Co je Reiki?" subtitle="Harmonizace těla, mysli i duše původem z Japonska.">
+    <Breadcrumbs items={breadcrumbs} />
+  </PageHero>
+
+  <article class="container reiki-page">
+    <!-- Hlavní popis Reiki + obrázek napravo -->
+    <section class="reiki-section reiki-section--split">
+      <div class="reiki-section__text reiki-prose">
+        <Content />
+      </div>
+      <div class="reiki-section__visual reiki-section__visual--right">
+        <Image
+          src={planetImg}
+          alt="Ruce držící zářící zeměkouli"
+          widths={[400, 600, 800, 1200]}
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          class="reiki-image"
+          loading="eager"
+          format="webp"
+        />
+      </div>
+    </section>
+  </article>
+
+  <!-- Zelená claim sekce (přes celou šířku) -->
+  <section class="reiki-claim" aria-label="Citát">
+    <div class="container">
+      <p>
+        Reiki nenahrazuje lékařskou péči, ale skvěle ji doplňuje – působí na úrovni fyzické,
+        psychické i duchovní a přináší celkové zklidnění a vnitřní rovnováhu.
+      </p>
+    </div>
+  </section>
+
+  <!-- „Pro koho je Reiki vhodné" – text na plnou šířku (fotka třezalky
+       přesunuta na /trezalkovy-olej, kam tematicky patří). -->
+  <article class="container">
+    <section class="reiki-section">
+      <div class="reiki-section__text reiki-prose">
+        <h2>Pro koho je Reiki vhodné?</h2>
+        <p>
+          Reiki je vhodné pro úplně všechny – dospělé, děti i seniory. Není třeba v cokoliv věřit.
+          Stačí být otevřený a dovolit tělu přijmout to, co potřebuje. Mnoho klientů přichází se
+          skepsí a odchází překvapeno tím, jak hluboce mohou Reiki pocítit.
+        </p>
+        <Button href="#formular" size="sm">Objednat terapii</Button>
+      </div>
+    </section>
+  </article>
+
+  <!-- Mistrovská linie + foto Usuiho napravo. Duplicitní krátká verze
+       tohoto seznamu bývala v co-je-reiki.md – odstraněna, zůstává
+       jen tento plný seznam s fotkou. -->
+  <article class="container">
+    <section class="reiki-section reiki-section--split">
+      <div class="reiki-section__text reiki-prose">
+        <h2>Mistrovská linie k Dr. Mikao Usuimu</h2>
+        <ol class="lineage">
+          <li>Dr. Mikao Usui</li>
+          <li>Dr. Chujiro Hayashi</li>
+          <li>Hawayo Takata</li>
+          <li>Iris Ishikuro</li>
+          <li>Artur Robertson</li>
+          <li>Rick &amp; Ema Ferguson</li>
+          <li>Margarete L. Shelton</li>
+          <li>Kathleen Ann Milner</li>
+          <li>Helen Bryant</li>
+          <li>Judy Summerville</li>
+          <li>Dr. Bronislava Volková</li>
+          <li>Jura Beran</li>
+          <li>Vilém Prokš</li>
+          <li>Marta Henschen</li>
+          <li>Janka Skálová</li>
+          <li><strong>Karel Háněl</strong></li>
+          <li><strong>Monika Bišická</strong></li>
+        </ol>
+      </div>
+      <div class="reiki-section__visual reiki-section__visual--right">
+        <Image
+          src={masterImg}
+          alt="Karel Háněl – Reiki mistr v linii Mikao Usui"
+          widths={[300, 450, 600]}
+          sizes="(min-width: 1024px) 33vw, 100vw"
+          class="reiki-image reiki-image--portrait"
+          loading="lazy"
+          format="webp"
+        />
+      </div>
+    </section>
+  </article>
+
+  <ContactForm service="reiki" />
+</BaseLayout>
+
+<style>
+  /* === Sekce === */
+  .reiki-page {
+    padding-block: var(--space-4) var(--space-3);
+  }
+  .reiki-section {
+    margin-block: var(--space-5);
+  }
+  .reiki-section--split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  @media (min-width: 1024px) {
+    .reiki-section--split {
+      grid-template-columns: 1.3fr 1fr;
+    }
+    .reiki-section--reverse {
+      grid-template-columns: 1fr 1.3fr;
+    }
+  }
+
+  /* === Prose === */
+  .reiki-prose :global(h2) {
+    color: var(--color-primary-dark);
+    margin-top: var(--space-4);
+  }
+  .reiki-prose > :global(h2:first-of-type),
+  .reiki-prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .reiki-prose :global(p) {
+    line-height: var(--leading-relaxed);
+  }
+  .reiki-prose :global(ul) {
+    padding-left: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .reiki-prose :global(li) {
+    margin-bottom: 0.4rem;
+  }
+
+  /* === Claim banner === */
+  .reiki-claim {
+    background: var(--color-secondary);
+    padding-block: var(--space-4);
+  }
+  .reiki-claim p {
+    color: var(--color-primary-dark);
+    font-size: var(--text-18);
+    font-style: italic;
+    text-align: center;
+    max-width: 60rem;
+    margin: 0 auto;
+    line-height: var(--leading-relaxed);
+  }
+
+  /* === Obrázky === */
+  .reiki-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    display: block;
+  }
+  .reiki-image--portrait {
+    aspect-ratio: 3/4;
+  }
+
+  /* === Mistrovská linie list === */
+  .lineage {
+    list-style: none;
+    counter-reset: lineage;
+    padding: 0;
+    margin: var(--space-2) 0;
+  }
+  .lineage li {
+    position: relative;
+    padding: 0.5rem var(--space-1) 0.5rem 2.5rem;
+    border-bottom: 1px solid var(--color-gray-200);
+    color: var(--color-gray-800);
+    counter-increment: lineage;
+  }
+  .lineage li::before {
+    content: counter(lineage) '.';
+    position: absolute;
+    left: var(--space-1);
+    color: var(--color-primary);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .lineage li:last-child {
+    border-bottom: 0;
+  }
+</style>

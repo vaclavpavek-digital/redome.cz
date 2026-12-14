@@ -1,0 +1,72 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/layout/Breadcrumbs.astro';
+import BreadcrumbsSchema from '~/components/schema/Breadcrumbs.astro';
+import PageHero from '~/components/sections/PageHero.astro';
+import ContactForm from '~/components/sections/ContactForm.astro';
+
+const pages = await getCollection('pages');
+const page = pages.find((p) => p.id === 'draci-krev');
+if (!page) throw new Error('content/pages/draci-krev.md chybí');
+
+const { Content } = await render(page);
+
+const breadcrumbs = [
+  { name: 'Domů', url: '/' },
+  { name: 'Dračí krev', url: '/draci-krev' },
+];
+---
+
+<BaseLayout title={page.data.title} description={page.data.description}>
+  <Fragment slot="head">
+    <BreadcrumbsSchema items={breadcrumbs} />
+  </Fragment>
+
+  <PageHero title="Dračí krev" subtitle="Dar amazonské přírody, který věda stále objevuje.">
+    <Breadcrumbs items={breadcrumbs} />
+  </PageHero>
+
+  <!-- Prose na plnou šířku s měkkým max-width (žádná sidebar image – článek
+       o Croton lechleri nemá v galerii odpovídající fotku). -->
+  <article class="container subpage">
+    <div class="subpage__prose">
+      <Content />
+    </div>
+  </article>
+
+  <ContactForm />
+</BaseLayout>
+
+<style>
+  .subpage {
+    padding-block: var(--space-4) var(--space-3);
+  }
+  .subpage__prose {
+    max-width: 48rem;
+    margin-inline: auto;
+  }
+  .subpage__prose :global(h2) {
+    color: var(--color-primary-dark);
+    margin-top: var(--space-4);
+  }
+  .subpage__prose > :global(h2:first-of-type),
+  .subpage__prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .subpage__prose :global(h3) {
+    color: var(--color-primary-dark);
+    margin-top: var(--space-3);
+  }
+  .subpage__prose :global(p) {
+    line-height: var(--leading-relaxed);
+  }
+  .subpage__prose :global(ul),
+  .subpage__prose :global(ol) {
+    padding-left: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .subpage__prose :global(li) {
+    margin-bottom: 0.4rem;
+  }
+</style>

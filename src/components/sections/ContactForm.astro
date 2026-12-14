@@ -1,0 +1,349 @@
+---
+import { CONTACT } from '~/lib/site';
+import TextField from '~/components/ui/TextField.astro';
+import Textarea from '~/components/ui/Textarea.astro';
+import Button from '~/components/ui/Button.astro';
+
+interface Props {
+  /**
+   * Compact = jen formulář bez levého claim sloupce.
+   * Použij na /kontakty, kde jsou kontakty výše (jinak by se duplikovaly).
+   */
+  compact?: boolean;
+
+  /**
+   * Předvybraná služba v dropdownu („Chci se objednat na / Mám dotaz").
+   * Slug odpovídá klíčům v `SERVICE_OPTIONS` níže; neznámá hodnota se
+   * ignoruje a dropdown startuje na výchozí „Kontakt".
+   */
+  service?: 'kontakt' | 'reiki' | 'dornova-metoda' | 'breussova-masaz';
+}
+
+const { compact = false, service = 'kontakt' } = Astro.props;
+---
+
+<section
+  class={`contact ${compact ? 'contact--compact' : ''}`.trim()}
+  aria-labelledby="contact-title"
+  id="formular"
+>
+  <div class="container contact__grid">
+    {
+      !compact && (
+        <div class="contact__intro">
+          <h2 id="contact-title">
+            Napište nám krátkou zprávu
+            <br />
+            <span class="contact__title-accent">a domluvte si s námi schůzku!</span>
+          </h2>
+          <p>
+            Stačí pár vět o tom, co u vás teď není v klidu, a vyšlete formulář. Ozveme se
+            telefonicky nebo e-mailem a najdeme společně termín.
+          </p>
+          <p class="contact__direct">
+            Raději přímo? <a href={CONTACT.phoneHref}>{CONTACT.phone}</a> /
+            <a href={CONTACT.emailHref}>{CONTACT.email}</a>
+          </p>
+        </div>
+      )
+    }
+    {
+      compact && (
+        <h2 id="contact-title" class="contact__title-compact">
+          Napište nám krátkou zprávu
+        </h2>
+      )
+    }
+
+    <form
+      class="contact__form"
+      method="post"
+      action="/api/contact.php"
+      aria-describedby="contact-privacy"
+      novalidate
+    >
+      <TextField
+        id="contact-name"
+        name="name"
+        label="Jméno a příjmení"
+        required
+        autocomplete="name"
+      />
+      <TextField
+        id="contact-email"
+        name="email"
+        label="Email"
+        type="email"
+        required
+        autocomplete="email"
+      />
+      <TextField
+        id="contact-phone"
+        name="phone"
+        label="Telefon"
+        type="tel"
+        required
+        autocomplete="tel"
+        placeholder="+420"
+      />
+      <!-- Předvybraný záměr podle stránky, na které formulář sedí.
+           Není vidět – zákazník nemusí nic klikat. `[...slug].astro`
+           přepíná na konkrétní službu, ostatní stránky zůstávají
+           na „kontakt". Backend zná allowlist. -->
+      <input type="hidden" name="service" value={service} />
+
+      <Textarea
+        id="contact-message"
+        name="message"
+        label="Vaše zpráva"
+        placeholder="Pište zde"
+        required
+        rows={5}
+      />
+
+      <!-- Honeypot proti spamu. aria-hidden i na inputu – screen readery v "forms
+           mode" (JAWS/NVDA) procházejí inputy přímo, ne přes label. -->
+      <div class="contact__honeypot" aria-hidden="true">
+        <label>
+          Pokud jste člověk, nevyplňujte:
+          <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        </label>
+      </div>
+
+      <!-- Time-trap: JS při načtení nastaví value na Date.now(). Server
+           odmítne submit, pokud mezitím uplynulo <3 s (typický bot) nebo
+           pokud je hodnota 0 / chybí (no-JS klient, headless scraper). -->
+      <input type="hidden" name="loaded_at" value="0" />
+
+      <p id="contact-privacy" class="contact__privacy">
+        Stisknutím tlačítka souhlasíte se zpracováním
+        <a href="/ochrana-osobnich-udaju">osobních údajů dle tohoto dokumentu</a>.
+      </p>
+
+      <!-- Status region pro AJAX odpovědi: validační chyby ze serveru,
+           síťový problém, průběh odesílání. aria-live=polite kvůli SR. -->
+      <p class="contact__status" role="status" aria-live="polite" hidden></p>
+
+      <Button type="submit">Odeslat zprávu</Button>
+    </form>
+  </div>
+</section>
+
+<script is:inline>
+  // Submit přes fetch (AJAX). Server vrací JSON:
+  //   - 200 + {ok:true}                   → redirect na /odeslano
+  //   - 422 + {errors: {field: msg}, …}   → per-field hlášky přes
+  //     setCustomValidity + inline <p.field__error> pod inputem
+  //   - 4xx/5xx + {message}               → obecná hláška v status regionu
+  document.querySelectorAll('form.contact__form').forEach((form) => {
+    if (form.dataset.contactReady) return;
+    form.dataset.contactReady = '1';
+
+    // Time-trap: zapsat timestamp načtení formuláře. Boti, kteří formulář
+    // scrapnou a instant POSTnou bez spuštění JS, pošlou 0 → server reject.
+    const loadedAt = form.querySelector('input[name="loaded_at"]');
+    if (loadedAt) loadedAt.value = String(Date.now());
+
+    const statusEl = form.querySelector('.contact__status');
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    const setStatus = (text, kind) => {
+      if (!statusEl) return;
+      statusEl.textContent = text || '';
+      statusEl.hidden = !text;
+      statusEl.classList.toggle('contact__status--error', kind === 'error');
+      statusEl.classList.toggle('contact__status--info', kind === 'info');
+    };
+
+    // Synchronizuje vizuální stav pole (red border, aria-invalid) s tím,
+    // co o něm říká HTML5 ValidityState. Single source of truth = nativní
+    // checkValidity(); custom validation (server, vlastní pravidla) se
+    // do něj prosakuje přes setCustomValidity().
+    const syncFieldState = (input) => {
+      const wrapper = input.closest('.field');
+      if (!wrapper) return;
+      if (input.checkValidity()) {
+        wrapper.classList.remove('field--error');
+        input.removeAttribute('aria-invalid');
+      } else {
+        wrapper.classList.add('field--error');
+        input.setAttribute('aria-invalid', 'true');
+      }
+    };
+
+    // Per-field chyba ze serveru – pošleme ji do HTML5 validation API.
+    // form.reportValidity() pak ukáže nativní bublinu u prvního invalid.
+    const setServerError = (input, msg) => {
+      if (input.setCustomValidity) input.setCustomValidity(msg);
+      syncFieldState(input);
+    };
+
+    // Validace po opuštění pole (blur) + průběžné vyčištění při psaní.
+    // Honeypot přeskočíme – nemá user input.
+    form.querySelectorAll('input, textarea, select').forEach((input) => {
+      if (!input.name || input.type === 'hidden') return;
+      if (input.closest('.contact__honeypot')) return;
+
+      input.addEventListener('blur', () => {
+        if (!input.checkValidity()) {
+          syncFieldState(input);
+          input.reportValidity();
+        }
+      });
+
+      input.addEventListener('input', () => {
+        // Pokud měl input customValidity ze serveru, mažeme ji –
+        // user reaguje na chybu, ať checkValidity() přepne na nativní
+        // pravidla (required, type=email).
+        if (input.validity && input.validity.customError && input.setCustomValidity) {
+          input.setCustomValidity('');
+        }
+        syncFieldState(input);
+      });
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      // Vyčistit předchozí server-side chyby ze status regionu.
+      // Per-field chyby maže input handler výše při typing.
+      setStatus('');
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      setStatus('Odesíláme zprávu…', 'info');
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          // Server podle Accept rozhoduje formát: application/json → JSON
+          // s polem `errors`; jinak plain text fallback (no-JS form POST).
+          headers: { Accept: 'application/json' },
+        });
+
+        let payload = null;
+        try {
+          payload = await res.json();
+        } catch {
+          /* neparsovatelná odpověď, payload zůstane null */
+        }
+
+        if (res.ok && payload && payload.ok) {
+          window.location.href = '/odeslano';
+          return;
+        }
+
+        // Per-field chyby – nastavíme přes HTML5 validation API a necháme
+        // browser ukázat svou nativní bublinu u prvního invalid inputu.
+        // Status region drží jen obecné chyby (rate-limit, server, network).
+        if (payload && payload.errors && typeof payload.errors === 'object') {
+          for (const [name, msg] of Object.entries(payload.errors)) {
+            const input = form.elements.namedItem(name);
+            if (!input || !('focus' in input)) continue;
+            setServerError(input, String(msg));
+          }
+          form.reportValidity();
+          setStatus('');
+        } else {
+          setStatus(
+            (payload && payload.message) || 'Zprávu se nepodařilo odeslat. Zkuste to prosím znovu.',
+            'error'
+          );
+        }
+      } catch (err) {
+        console.error('contact form:', err);
+        setStatus(
+          'Spojení se nepodařilo navázat. Zkontrolujte připojení a zkuste to prosím znovu.',
+          'error'
+        );
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .contact {
+    padding-block: var(--space-6);
+    background: var(--color-secondary-light);
+  }
+  .contact__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  .contact__intro h2 {
+    color: var(--color-primary-dark);
+  }
+  .contact__title-accent {
+    color: var(--color-primary);
+    font-style: italic;
+  }
+  .contact__direct {
+    font-size: var(--text-14);
+    color: var(--color-gray-700);
+  }
+  .contact__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    background: var(--color-white);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+  .contact__privacy {
+    font-size: var(--text-12);
+    color: var(--color-gray-600);
+    margin: 0;
+  }
+  .contact__honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .contact__status {
+    font-size: var(--text-14);
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-gray-100);
+    color: var(--color-gray-700);
+  }
+  .contact__status--error {
+    background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+    color: var(--color-danger);
+  }
+  .contact__status--info {
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    color: var(--color-primary-dark);
+  }
+  /* === Kompaktní varianta (pro samotný /kontakty) === */
+  .contact--compact .contact__grid {
+    grid-template-columns: 1fr;
+    max-width: 40rem;
+  }
+  .contact__title-compact {
+    color: var(--color-primary-dark);
+    text-align: center;
+    margin-bottom: var(--space-2);
+  }
+
+  @media (min-width: 1024px) {
+    .contact__grid {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    .contact--compact .contact__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

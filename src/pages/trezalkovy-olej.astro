@@ -1,0 +1,99 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Breadcrumbs from '~/components/layout/Breadcrumbs.astro';
+import BreadcrumbsSchema from '~/components/schema/Breadcrumbs.astro';
+import PageHero from '~/components/sections/PageHero.astro';
+import ContactForm from '~/components/sections/ContactForm.astro';
+import flowersImg from '~/assets/images/flowers.jpg';
+
+const pages = await getCollection('pages');
+const page = pages.find((p) => p.id === 'trezalkovy-olej');
+if (!page) throw new Error('content/pages/trezalkovy-olej.md chybí');
+
+const { Content } = await render(page);
+
+const breadcrumbs = [
+  { name: 'Domů', url: '/' },
+  { name: 'Třezalkový olej', url: '/trezalkovy-olej' },
+];
+---
+
+<BaseLayout title={page.data.title} description={page.data.description}>
+  <Fragment slot="head">
+    <BreadcrumbsSchema items={breadcrumbs} />
+  </Fragment>
+
+  <PageHero title="Třezalkový olej" subtitle="Zlatý poklad přírody pro tělo i duši.">
+    <Breadcrumbs items={breadcrumbs} />
+  </PageHero>
+
+  <!-- Hlavní obsah: text vlevo + fotka třezalky vpravo (stejný split jako /co-je-reiki) -->
+  <article class="container subpage">
+    <section class="subpage__split">
+      <div class="subpage__prose">
+        <Content />
+      </div>
+      <div class="subpage__visual">
+        <Image
+          src={flowersImg}
+          alt="Třezalka tečkovaná v rozkvetlém poli"
+          widths={[400, 600, 800, 1200]}
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          class="subpage__image"
+          loading="eager"
+          format="webp"
+        />
+      </div>
+    </section>
+  </article>
+
+  <ContactForm />
+</BaseLayout>
+
+<style>
+  .subpage {
+    padding-block: var(--space-4) var(--space-3);
+  }
+  .subpage__split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .subpage__split {
+      grid-template-columns: 1.3fr 1fr;
+    }
+  }
+  .subpage__image {
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    position: sticky;
+    top: var(--space-4);
+  }
+  .subpage__prose :global(h2) {
+    color: var(--color-primary-dark);
+    margin-top: var(--space-4);
+  }
+  .subpage__prose > :global(h2:first-of-type),
+  .subpage__prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .subpage__prose :global(h3) {
+    color: var(--color-primary-dark);
+    margin-top: var(--space-3);
+  }
+  .subpage__prose :global(p) {
+    line-height: var(--leading-relaxed);
+  }
+  .subpage__prose :global(ul),
+  .subpage__prose :global(ol) {
+    padding-left: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .subpage__prose :global(li) {
+    margin-bottom: 0.4rem;
+  }
+</style>

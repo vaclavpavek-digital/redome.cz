@@ -1,0 +1,35 @@
+# Závislosti
+node_modules/
+
+# Build výstup
+dist/
+.astro/
+
+# Screenshoty z agent-browser (nehouseme v gitu)
+screenshots/
+
+# Cache
+.cache/
+.vite/
+.ghcache/
+
+# Lokální proměnné
+.env
+.env.local
+.env.*.local
+
+# Logy
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime state kontaktního formuláře (rate-limit čítače) ignoruje
+# samostatný public/api/var/.gitignore – self-contained, nic zvenku.
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

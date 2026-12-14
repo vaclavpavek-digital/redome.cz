@@ -1,0 +1,4 @@
+# Interní runtime state kontaktního formuláře (rate-limit čítače v rl/*.json).
+# Nic z toho není public. Platí i pro podadresáře díky Apache inheritance.
+# Pojistka k globálnímu `RedirectMatch 403 ^/api/var/` v public/.htaccess.
+Require all denied

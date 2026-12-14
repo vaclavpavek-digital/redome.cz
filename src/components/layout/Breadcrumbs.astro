@@ -1,0 +1,69 @@
+---
+interface Crumb {
+  name: string;
+  url: string;
+}
+
+interface Props {
+  items: Crumb[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumbs" aria-label="Drobečková navigace">
+  <ol>
+    {
+      items.map((item, index) => {
+        const isLast = index === items.length - 1;
+        return (
+          <li>
+            {isLast ? (
+              <span aria-current="page">{item.name}</span>
+            ) : (
+              <>
+                <a href={item.url}>{item.name}</a>
+                <span aria-hidden="true" class="breadcrumbs__sep">
+                  /
+                </span>
+              </>
+            )}
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>
+
+<style>
+  .breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: var(--text-14);
+    color: var(--color-gray-600);
+  }
+  .breadcrumbs li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .breadcrumbs a {
+    color: var(--color-gray-700);
+    text-decoration: none;
+  }
+  .breadcrumbs a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+  .breadcrumbs__sep {
+    color: var(--color-gray-400);
+  }
+  .breadcrumbs [aria-current='page'] {
+    color: var(--color-gray-900);
+    font-weight: 500;
+  }
+</style>
