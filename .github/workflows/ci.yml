@@ -13,15 +13,16 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Oddělené groupy per event – jinak se `push` a `pull_request.closed`
-  # po merge do www navzájem cancelují ve stejné `ci-refs/heads/www`
-  # group. Výsledkem byl zrušený push CI → žádný deploy artifact →
-  # produkce se nenasadila.
-  # PR a manuální běhy se rušit můžou (verifikační smysl).
-  # Push běhy se nezruší – z nich vychází deploy a nechceme osekat
-  # build artifact uprostřed.
+  # Oddělené groupy per event – jinak se `push` a `pull_request` ve stejné
+  # `ci-refs/heads/...` group navzájem cancelovaly.
+  # Cancel-in-progress:
+  #   - `push` na `www`  = false (produkce; atomic FTPS swap nesmí být
+  #                       přerušen uprostřed → žádné cancely)
+  #   - `push` na `nahled` + všechny PR/manuální běhy = true
+  #       (nasazuje se vždy jen poslední commit, starší CI se zruší,
+  #       nečekají ve frontě)
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  cancel-in-progress: ${{ !(github.event_name == 'push' && github.ref_name == 'www') }}
 
 jobs:
   build:
