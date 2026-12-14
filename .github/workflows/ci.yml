@@ -86,7 +86,7 @@ jobs:
       - name: Upload dist/ (pro deploy)
         # Jen v deploy scénářích – follow-up `deploy` job čeká přesně tento artifact.
         if: steps.target.outputs.branch != ''
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: deploy-${{ steps.target.outputs.branch }}
           path: dist/
@@ -137,7 +137,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Download dist/
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           name: deploy-${{ needs.build.outputs.target }}
           path: dist/
