@@ -40,6 +40,9 @@ const mdAlternate = isHome ? `${SITE.url}/index.md` : `${canonical}.md`;
 <!-- Markdown varianta stránky (pro LLM klienty s Accept: text/markdown) -->
 <link rel="alternate" type="text/markdown" href={mdAlternate} title="Markdown verze" />
 
+<!-- Autoři webu (humanstxt.org) – pro humans.txt extension i curl -->
+<link rel="author" type="text/plain" href="/humans.txt" />
+
 <!-- Ikony, theme -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="manifest" href="/manifest.webmanifest" />
