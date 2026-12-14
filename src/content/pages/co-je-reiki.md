@@ -93,26 +93,3 @@ uvádějí 20). Před svou smrtí předala vedení své vnučce.
 Na počátku 80. let 20. století přinesla Reiki do Evropy **Brigitte
 Müllerová** – a od té doby se Reiki rozšířilo po celém světě jako jemná,
 ale účinná cesta k uzdravení a vnitřní harmonii.
-
-## Mistrovská linie k Dr. Mikao Usuimu
-
-Karel Háněl i Monika Bišická jsou součástí přímé mistrovské linie
-navazující na zakladatele Reiki:
-
-1. Dr. Mikao Usui
-2. Dr. Chujiro Hayashi
-3. Hawayo Takata
-4. Iris Ishikuro
-5. Artur Robertson
-6. Rick & Ema Ferguson
-7. Margarete L. Shelton
-8. Kathleen Ann Milner
-9. Helen Bryant
-10. Judy Summerville
-11. Dr. Bronislava Volková
-12. Jura Beran
-13. Vilém Prokš
-14. Marta Henschen
-15. Janka Skálová
-16. **Karel Háněl**
-17. **Monika Bišická**

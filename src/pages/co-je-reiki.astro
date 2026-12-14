@@ -9,7 +9,6 @@ import ContactForm from '~/components/sections/ContactForm.astro';
 import PageHero from '~/components/sections/PageHero.astro';
 import Button from '~/components/ui/Button.astro';
 import planetImg from '~/assets/images/what-is-reiki.jpg';
-import flowersImg from '~/assets/images/flowers.jpg';
 import masterImg from '~/assets/images/master-karel.jpg';
 
 const pages = await getCollection('pages');
@@ -71,20 +70,10 @@ const faqItems = faqs.map((f) => ({
     </div>
   </section>
 
-  <!-- „Pro koho je Reiki vhodné” s obrázkem vlevo -->
+  <!-- „Pro koho je Reiki vhodné" – text na plnou šířku (fotka třezalky
+       přesunuta na /trezalkovy-olej, kam tematicky patří). -->
   <article class="container">
-    <section class="reiki-section reiki-section--split reiki-section--reverse">
-      <div class="reiki-section__visual">
-        <Image
-          src={flowersImg}
-          alt="Třezalka v rozkvetlém poli"
-          widths={[400, 600, 800, 1200]}
-          sizes="(min-width: 1024px) 40vw, 100vw"
-          class="reiki-image"
-          loading="lazy"
-          format="webp"
-        />
-      </div>
+    <section class="reiki-section">
       <div class="reiki-section__text reiki-prose">
         <h2>Pro koho je Reiki vhodné?</h2>
         <p>
@@ -97,23 +86,32 @@ const faqItems = faqs.map((f) => ({
     </section>
   </article>
 
-  <!-- Mistrovská linie + foto Usuiho napravo -->
+  <!-- Mistrovská linie + foto Usuiho napravo. Duplicitní krátká verze
+       tohoto seznamu bývala v co-je-reiki.md – odstraněna, zůstává
+       jen tento plný seznam s fotkou. -->
   <article class="container">
     <section class="reiki-section reiki-section--split">
       <div class="reiki-section__text reiki-prose">
         <h2>Mistrovská linie k Dr. Mikao Usuimu</h2>
-        <p>
-          Každý mistr Reiki je přímou součástí linie navazující na zakladatele.
-          <strong>Karel Háněl</strong> je v této linii zasvěcený přes:
-        </p>
-        <ul class="lineage">
+        <ol class="lineage">
           <li>Dr. Mikao Usui</li>
           <li>Dr. Chujiro Hayashi</li>
           <li>Hawayo Takata</li>
-          <li>Phyllis Lei Furumoto</li>
-          <li>Paul Mitchell</li>
-          <li><em>a další žáci, kteří dovedli zasvěcení až k českým praktikům</em></li>
-        </ul>
+          <li>Iris Ishikuro</li>
+          <li>Artur Robertson</li>
+          <li>Rick &amp; Ema Ferguson</li>
+          <li>Margarete L. Shelton</li>
+          <li>Kathleen Ann Milner</li>
+          <li>Helen Bryant</li>
+          <li>Judy Summerville</li>
+          <li>Dr. Bronislava Volková</li>
+          <li>Jura Beran</li>
+          <li>Vilém Prokš</li>
+          <li>Marta Henschen</li>
+          <li>Janka Skálová</li>
+          <li><strong>Karel Háněl</strong></li>
+          <li><strong>Monika Bišická</strong></li>
+        </ol>
       </div>
       <div class="reiki-section__visual reiki-section__visual--right">
         <Image
@@ -207,16 +205,26 @@ const faqItems = faqs.map((f) => ({
   /* === Mistrovská linie list === */
   .lineage {
     list-style: none;
+    counter-reset: lineage;
     padding: 0;
     margin: var(--space-2) 0;
   }
   .lineage li {
-    padding: 0.5rem var(--space-1);
+    position: relative;
+    padding: 0.5rem var(--space-1) 0.5rem 2.5rem;
     border-bottom: 1px solid var(--color-gray-200);
     color: var(--color-gray-800);
+    counter-increment: lineage;
+  }
+  .lineage li::before {
+    content: counter(lineage) '.';
+    position: absolute;
+    left: var(--space-1);
+    color: var(--color-primary);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
   .lineage li:last-child {
     border-bottom: 0;
-    color: var(--color-gray-600);
   }
 </style>

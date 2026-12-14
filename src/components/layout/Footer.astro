@@ -5,6 +5,7 @@ import Icon from '~/components/ui/Icon.astro';
 import Phone from '~/components/ui/icons/Phone.astro';
 import Envelope from '~/components/ui/icons/Envelope.astro';
 import MapPin from '~/components/ui/icons/MapPin.astro';
+import Facebook from '~/components/ui/icons/Facebook.astro';
 import footerMark from '~/assets/images/footer-mark.svg';
 
 const year = new Date().getFullYear();
@@ -66,20 +67,23 @@ const fullAddress = `${CONTACT.address.street}, ${CONTACT.address.city} ${CONTAC
   </div>
 
   <div class="container site-footer__bottom">
-    <small>
-      © {year}
-      {SITE.name}
-      {
-        SOCIAL.facebook && (
-          <>
-            {' na '}
-            <a href={SOCIAL.facebook} rel="external noopener" target="_blank">
-              Facebooku
-            </a>
-          </>
-        )
-      }
-    </small>
+    <small>© {year} {SITE.name}</small>
+    {
+      SOCIAL.facebook && (
+        <a
+          class="site-footer__fb"
+          href={SOCIAL.facebook}
+          rel="external noopener"
+          target="_blank"
+          aria-label="Redome.cz na Facebooku"
+        >
+          <Icon size={18}>
+            <Facebook />
+          </Icon>
+          <span>Najdete nás na Facebooku</span>
+        </a>
+      )
+    }
     <small class="site-footer__credit">
       Vytvořil
       {
@@ -179,6 +183,28 @@ const fullAddress = `${CONTACT.address.street}, ${CONTACT.address.city} ${CONTAC
   }
   .site-footer__bottom a:hover {
     color: var(--color-secondary);
+  }
+  /* Facebook pill – výraznější než textový odkaz v copyrightu. */
+  .site-footer__fb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-white) 12%, transparent);
+    color: var(--color-white);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: var(--text-14);
+    transition:
+      background var(--duration-fast) var(--easing-base),
+      color var(--duration-fast) var(--easing-base);
+  }
+  .site-footer__fb:hover,
+  .site-footer__fb:focus-visible {
+    background: var(--color-secondary);
+    color: var(--color-primary-dark);
+    text-decoration: none;
   }
   @media (min-width: 768px) {
     .site-footer__inner {

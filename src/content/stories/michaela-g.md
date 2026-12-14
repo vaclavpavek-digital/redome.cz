@@ -8,7 +8,7 @@ order: 50
 Dobrý den, ráda bych se s Vámi podělila o nemilou zkušenost, kdy jsem na
 konci srpna 2025 zjistila, že máme v bytě ducha. Zjistila jsem to večer
 asi okolo 21 h, kdy jsme šli s dětmi spát a v ložnici lupala podlaha,
-jakoby po ní někdo chodil, potom mi hrozně kostíckoval obraz na televizi
+jakoby po ní někdo chodil, potom mi hrozně kostíčkoval obraz na televizi
 a i přes to, že byla televize ztlumená, začala nahlas hrát. A hlavně
 jsem měla hrozný strach, co nikdy normálně nemívám.
 
