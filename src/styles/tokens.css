@@ -176,7 +176,12 @@
   --color-border: var(--color-gray-300);
   --color-link: var(--color-primary);
   --color-link-hover: var(--color-primary-dark);
-  --color-focus: var(--color-primary);
+  /* Focus ring musí svítit na obou pozadích – světlém (prose) i tmavém
+     (patička #003138, hero overlay). Když je token svázán s `--color-primary`
+     (teď #147378 kvůli AA), kontrast proti patičce je jen 2.51:1, pod WCAG
+     3:1 pro non-text UI. Použijeme jasnější, sytější teal jako samostatný
+     token – vysoký lumen i na tmavém pozadí (3.6:1 vs. #003138). */
+  --color-focus: #19868e;
 
   /* === Typografie === */
   --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;

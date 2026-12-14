@@ -46,17 +46,18 @@ jobs:
       - name: Compute deploy target
         id: target
         # Vyhodnotí, jestli má aktuální běh smysl nasadit:
-        #   - push do nahled        → target=nahled (stage)
-        #   - merged PR do www      → target=www    (produkce)
-        #   - cokoli jiného         → prázdné (deploy se přeskočí)
+        #   - push do nahled    → target=nahled (stage)
+        #   - push do www       → target=www    (produkce; merge PR
+        #                         je po stránce workflow eventu `push`)
+        #   - cokoli jiného     → prázdné (deploy se přeskočí)
+        # Jediný trigger je `push` – odstraněná dřívější `pull_request.
+        # closed+merged` větev byla duplikace (merge už jeden push event
+        # vydá), zároveň navázaný `deploy.yml` filtr `workflow_run.event
+        # == 'push'` ji dřív nepustil.
         run: |
-          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref_name }}" == "nahled" ]]; then
-            echo "branch=nahled" >> "$GITHUB_OUTPUT"
-          elif [[ "${{ github.event_name }}" == "pull_request" \
-               && "${{ github.event.action }}" == "closed" \
-               && "${{ github.event.pull_request.merged }}" == "true" \
-               && "${{ github.event.pull_request.base.ref }}" == "www" ]]; then
-            echo "branch=www" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.event_name }}" == "push" ]] \
+             && [[ "${{ github.ref_name }}" == "nahled" || "${{ github.ref_name }}" == "www" ]]; then
+            echo "branch=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
           else
             echo "branch=" >> "$GITHUB_OUTPUT"
           fi
