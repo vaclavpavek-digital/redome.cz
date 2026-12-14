@@ -153,7 +153,7 @@ Jméno větve odpovídá subdoméně, kam se nasazuje:
 - `nahled` → stage (`https://nahled.redome.cz`) – automaticky
 - `www` ← merge z `nahled` přes PR → produkce (`https://www.redome.cz`) – automaticky
 
-Nasazení obstará workflow [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml),
+Nasazení obstará `deploy` job uvnitř [`.github/workflows/ci.yml`](./.github/workflows/ci.yml),
 který volá [`cli/deploy.sh`](./cli/deploy.sh) – zero-downtime FTPS swap:
 
 1. upload `dist/` → `<FTP_PATH>/<branch>-next` (vedle živé verze)
@@ -165,21 +165,30 @@ Při chybě uprostřed swapu (krok 3) script automaticky vrátí
 `<branch>-prev` zpět na `<branch>`. Lokálně se stejný script
 volá přes `make deploy` (potřebuje vyplněný `.env`).
 
-**Concurrency (CI):**
+**Concurrency a deploy chování:**
 
-- **Push na `nahled`** – nový push **zruší** CI běžící pro předchozí
-  push stejné větve. Důvod: deployuje se jen nejnovější commit, ne
-  řada staré-za-staré.
-- **Push na `www`** (= merge PR) – CI je **chráněné proti zrušení**.
-  Atomic FTPS swap v kroku 2–4 nesmí být přerušen uprostřed, jinak
-  by produkce zůstala přejmenovaná na `-prev`. Pokud se do `www`
-  rychle mergnou dva PR za sebou, druhé CI čeká na dokončení prvního
-  deploy.
-- **PR open / synchronize** – CI slouží jen pro status checks,
-  **žádný deploy**. Nový push do PR zruší předchozí PR CI.
-- **`pull_request.closed`** se CI úmyslně **nespouští** – deploy se
-  tahá už z push eventu (který vzniká při merge), duplicitní trigger
-  by jen kolidoval v concurrency group.
+- **Push na `nahled`** – nový push zruší CI běžící pro předchozí push
+  stejné větve (`cancel-in-progress: true`). Deployuje se jen
+  nejnovější commit, ne série staré-za-staré.
+- **Push na `www`** (= merge PR) – CI (build i deploy job) je **chráněné
+  proti zrušení** (`cancel-in-progress: false`). Atomic FTPS swap
+  v krocích 2–4 nesmí být přerušen uprostřed, jinak by produkce
+  zůstala přejmenovaná na `-prev`. Dva merge PR do `www` za sebou se
+  staví do fronty.
+- **PR open / synchronize** – CI build běží pro status checks, **deploy
+  job se `if`-skipne bez alokace runneru** = 0 spálených minut.
+- **`pull_request.closed`** se CI úmyslně nespouští.
+- **Anti-stale guard** v `cli/deploy.sh`: před aktivací swapu dotáže
+  GitHub API na aktuální HEAD cílové větve. Pokud se mezitím objevil
+  novější commit, deploy se tiše ukončí (novější CI nasadí správně).
+- **SIGTERM/SIGINT trap** v `cli/deploy.sh`: manuální cancel z GitHub
+  UI nebo runner shutdown uprostřed swapu spustí rollback (vrátí
+  `-prev` zpět na live).
+- **Omezení platformy:** GitHub Actions drží v `concurrency` frontě
+  max 1 pending run. Pokud by se do `www` mergly rychle **tři** PR,
+  druhý by byl nahrazen třetím a nenasadil se. Pro malý web
+  s občasnými deploye nerealistické; kdyby bylo potřeba, řešení je
+  externí mutex (např. lock soubor na FTP).
 
 Detail: [`docs/git-flow.md`](./docs/git-flow.md).
 

@@ -29,6 +29,9 @@ jobs:
     name: Lint, test & build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      # Pass deploy target z `Compute deploy target` stepu dál do `deploy` jobu.
+      target: ${{ steps.target.outputs.branch }}
 
     steps:
       - name: Checkout
@@ -81,7 +84,7 @@ jobs:
           BRANCH: ${{ steps.target.outputs.branch || github.event.pull_request.base.ref || github.ref_name }}
 
       - name: Upload dist/ (pro deploy)
-        # Jen v deploy scénářích – deploy workflow čeká přesně tento artifact.
+        # Jen v deploy scénářích – follow-up `deploy` job čeká přesně tento artifact.
         if: steps.target.outputs.branch != ''
         uses: actions/upload-artifact@v5
         with:
@@ -95,3 +98,64 @@ jobs:
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
+
+  # ----------------------------------------------------------------------------
+  # Deploy: atomic FTPS swap na Wedos. Běží jen pokud build vygeneroval
+  # artifact (= push na nahled/www). Pro ostatní eventy (PR, dispatch) se
+  # job `if`-skipne BEZ alokace runneru – žádné minuty se nespálí.
+  #
+  # Dřív byl v samostatném `deploy.yml` workflow s trigger `workflow_run`,
+  # jenže ten spouštěl Deploy run i pro CI běhy bez artifactu (PR events),
+  # které jsme filtrovali uvnitř. Každý skipped Deploy přesto spotřeboval
+  # ~5–60 s runner minut při spin-upu.
+  # ----------------------------------------------------------------------------
+  deploy:
+    name: FTPS deploy (${{ needs.build.outputs.target }})
+    needs: build
+    if: needs.build.outputs.target != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: wedos
+
+    # Per-target lock: nahled a www swap jedou nezávisle, ale dva deploye
+    # stejné větve v řadě se postaví do fronty. `cancel-in-progress: false`
+    # je kritické – uprostřed FTPS swapu (krok 2–4 v deploy.sh) nesmí
+    # přijít cancel, jinak by live zůstala přejmenovaná na -prev.
+    concurrency:
+      group: deploy-${{ needs.build.outputs.target }}
+      cancel-in-progress: false
+
+    env:
+      BRANCH: ${{ needs.build.outputs.target }}
+
+    steps:
+      - name: Checkout (jen cli/deploy.sh)
+        uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            cli
+          sparse-checkout-cone-mode: false
+
+      - name: Download dist/
+        uses: actions/download-artifact@v5
+        with:
+          name: deploy-${{ needs.build.outputs.target }}
+          path: dist/
+
+      - name: Install lftp
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lftp
+
+      - name: Deploy via cli/deploy.sh
+        env:
+          FTP_HOST: ${{ vars.FTP_HOST }}
+          FTP_PATH: ${{ vars.FTP_PATH }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          CI: 'true'
+          # SHA, kterou build CI testoval. deploy.sh ji srovná s aktuálním
+          # HEAD cílové větve a odmítne nasadit stale artifact (chrání proti
+          # race condition: nový push proběhne, než se starý deploy aktivuje).
+          EXPECTED_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash cli/deploy.sh
