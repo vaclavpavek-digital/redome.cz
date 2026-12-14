@@ -77,5 +77,11 @@ jobs:
         with:
           name: deploy-${{ steps.target.outputs.branch }}
           path: dist/
+          # Default upload-artifact@v5 má include-hidden-files: false, takže
+          # bez této zprávy by se `dist/.htaccess` ani `dist/api/var/.htaccess`
+          # nedostaly do deploye. Na produkci pak nefunguje HTTPS redirect,
+          # AddDefaultCharset UTF-8 (llms.txt mojibake), security headers,
+          # ani cache strategie. .htaccess do deploye MUSÍ.
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: error

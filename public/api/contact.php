@@ -71,6 +71,26 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     respond(405, ['ok' => false, 'message' => 'Tato adresa přijímá pouze POST.']);
 }
 
+// --- CSRF ochrana přes Origin/Referer --------------------------------------
+// Útočník může z cizí stránky submitnout formulář <form action="https://www.redome.cz/api/
+// contact.php">. Request přijde z IP návštěvníka a bez této kontroly by mohl
+// rate-limit karantéru zablokovat skutečná odeslání z té IP na hodinu.
+// Validujeme Origin (preferovaný u CORS) i Referer (fallback) proti vlastním
+// hostům. Browser nedovolí JS podvrhnout tyto headery.
+$allowedHosts = ['www.redome.cz', 'nahled.redome.cz', 'redome.cz', 'localhost:4321'];
+$origin       = (string)($_SERVER['HTTP_ORIGIN']  ?? '');
+$referer      = (string)($_SERVER['HTTP_REFERER'] ?? '');
+$originHost   = $origin  !== '' ? parse_url($origin,  PHP_URL_HOST) . (parse_url($origin,  PHP_URL_PORT) ? ':' . parse_url($origin,  PHP_URL_PORT) : '') : '';
+$refererHost  = $referer !== '' ? parse_url($referer, PHP_URL_HOST) . (parse_url($referer, PHP_URL_PORT) ? ':' . parse_url($referer, PHP_URL_PORT) : '') : '';
+if (
+    ($origin !== ''  && !in_array($originHost,  $allowedHosts, true)) ||
+    ($referer !== '' && !in_array($refererHost, $allowedHosts, true)) ||
+    ($origin === ''  && $referer === '')
+) {
+    // Tiché 200, jako honeypot – útočník nedostane signál o rate-limit.
+    respond(200, ['ok' => true]);
+}
+
 // Honeypot – pokud robot vyplnil skryté pole, tváříme se OK,
 // ale zprávu zahodíme
 if (!empty($_POST['website'] ?? '')) {
