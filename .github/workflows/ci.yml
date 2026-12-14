@@ -5,14 +5,22 @@ on:
     branches: [nahled, www]
   pull_request:
     branches: [nahled, www]
-    types: [opened, synchronize, reopened, closed]
+    # `closed` úmyslně vynecháno – zdvojovalo CI po merge (`push` na base
+    # branch trigger stačí), kolidovalo s concurrency group a mohlo zabít
+    # deploy. Pokud přibude důvod (status badge pro closed/not-merged
+    # PR), vrátit zpět.
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 concurrency:
+  # Oddělené groupy per event – jinak se `push` a `pull_request.closed`
+  # po merge do www navzájem cancelují ve stejné `ci-refs/heads/www`
+  # group. Výsledkem byl zrušený push CI → žádný deploy artifact →
+  # produkce se nenasadila.
   # PR a manuální běhy se rušit můžou (verifikační smysl).
   # Push běhy se nezruší – z nich vychází deploy a nechceme osekat
   # build artifact uprostřed.
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
