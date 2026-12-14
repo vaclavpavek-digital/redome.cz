@@ -165,6 +165,22 @@ Při chybě uprostřed swapu (krok 3) script automaticky vrátí
 `<branch>-prev` zpět na `<branch>`. Lokálně se stejný script
 volá přes `make deploy` (potřebuje vyplněný `.env`).
 
+**Concurrency (CI):**
+
+- **Push na `nahled`** – nový push **zruší** CI běžící pro předchozí
+  push stejné větve. Důvod: deployuje se jen nejnovější commit, ne
+  řada staré-za-staré.
+- **Push na `www`** (= merge PR) – CI je **chráněné proti zrušení**.
+  Atomic FTPS swap v kroku 2–4 nesmí být přerušen uprostřed, jinak
+  by produkce zůstala přejmenovaná na `-prev`. Pokud se do `www`
+  rychle mergnou dva PR za sebou, druhé CI čeká na dokončení prvního
+  deploy.
+- **PR open / synchronize** – CI slouží jen pro status checks,
+  **žádný deploy**. Nový push do PR zruší předchozí PR CI.
+- **`pull_request.closed`** se CI úmyslně **nespouští** – deploy se
+  tahá už z push eventu (který vzniká při merge), duplicitní trigger
+  by jen kolidoval v concurrency group.
+
 Detail: [`docs/git-flow.md`](./docs/git-flow.md).
 
 ### Doména pro build (SITE_URL)
