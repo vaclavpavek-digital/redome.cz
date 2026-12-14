@@ -103,7 +103,6 @@ lftp_run() {
 # ----- Rollback --------------------------------------------------------------
 
 ROLLBACK_NEEDED=0
-trap rollback ERR
 
 rollback() {
   local exit_code=$?
@@ -115,6 +114,32 @@ rollback() {
   fi
   exit "$exit_code"
 }
+
+# Trap na ERR (set -e/-E ho dodrží i uvnitř funkcí) + SIGTERM/SIGINT (manuální
+# cancel z GitHub UI, runner shutdown). Bez SIGTERM by GitHub cancel uprostřed
+# swapu nezabalil rollback a live by zůstala přejmenovaná na -prev.
+trap rollback ERR SIGTERM SIGINT
+
+# ----- Anti-stale guard (jen v CI) ------------------------------------------
+
+# Chrání proti race condition: starší CI run skončí build+upload, ale do aktivace
+# swapu stihne nový push obsadit cílovou větev. Deploy starého commitu by přepsal
+# novější verzi. Pokud `EXPECTED_SHA` nesouhlasí s aktuálním HEAD remote větve
+# (podle GitHub API), odmítneme nasazení BEZ triggeru rollbacku (ještě jsme nic
+# nepřejmenovali).
+if [[ -n "${EXPECTED_SHA:-}" && -n "${GH_TOKEN:-}" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+  CURRENT_SHA=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+    "https://api.github.com/repos/$GITHUB_REPOSITORY/branches/$BRANCH" \
+    | python3 -c "import json,sys;print(json.load(sys.stdin)['commit']['sha'])" \
+    2>/dev/null || echo "")
+  if [[ -n "$CURRENT_SHA" && "$CURRENT_SHA" != "$EXPECTED_SHA" ]]; then
+    echo "⏭️  Větev '$BRANCH' už ukazuje na novější commit:" >&2
+    echo "    HEAD    = $CURRENT_SHA" >&2
+    echo "    build   = $EXPECTED_SHA" >&2
+    echo "    Přeskakuji deploy – novější CI přijde a nasadí správně." >&2
+    exit 0
+  fi
+fi
 
 # ----- Vlastní deploy --------------------------------------------------------
 
