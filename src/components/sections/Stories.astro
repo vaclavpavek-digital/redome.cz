@@ -27,7 +27,7 @@ const storiesWithContent = await Promise.all(
     >
       {
         storiesWithContent.map((story, index) => (
-          <article
+          <div
             class="story"
             role="group"
             aria-roledescription="slide"
@@ -43,7 +43,7 @@ const storiesWithContent = await Promise.all(
               — {story.data.author}
               {story.data.location && `, ${story.data.location}`}
             </footer>
-          </article>
+          </div>
         ))
       }
     </div>
